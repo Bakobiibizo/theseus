@@ -1,8 +1,11 @@
 param(
     [ValidateSet('Build','Import','Test','Package','PackagedTest','Play')][string]$Action = 'Test',
-    [string]$EngineRoot = 'C:\Program Files\Epic Games\UE_5.8'
+    [string]$EngineRoot = 'C:\Program Files\Epic Games\UE_5.8',
+    [switch]$EnableAudio
 )
 $ErrorActionPreference = 'Stop'
+$AudioFlag = if ($EnableAudio) { '' } else { '-nosound' }
+$MinimumChecks = if ($EnableAudio) { 92 } else { 89 }
 $ProjectRoot = Split-Path $PSScriptRoot -Parent
 $ProjectFile = Join-Path $ProjectRoot 'theseus.uproject'
 $Editor = Join-Path $EngineRoot 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
@@ -47,12 +50,12 @@ switch ($Action) {
         $Rules = Get-Content (Join-Path $ProjectRoot 'Saved\Automation\Rules\index.json') -Raw | ConvertFrom-Json
         if ($Rules.succeeded -lt 1 -or $Rules.failed -gt 0) { throw 'Rules tests failed or no tests ran' }
         $Started = Get-Date
-        Run-Editor "/Game/Theseus/Maps/Arena -game -RenderOffscreen -windowed -ResX=1280 -ResY=720 -nosound -unattended -TheseusSmokeTest -abslog=`"$LogRoot\smoke-render.log`""
+        Run-Editor "/Game/Theseus/Maps/Arena -game -RenderOffscreen -windowed -ResX=1280 -ResY=720 $AudioFlag -unattended -TheseusSmokeTest -abslog=`"$LogRoot\smoke-render.log`""
         $ReportFile = Get-Item (Join-Path $ProjectRoot 'Saved\Automation\smoke.json')
         $Capture = Get-Item (Join-Path $ProjectRoot 'Saved\Automation\Theseus.png')
         if ($ReportFile.LastWriteTime -lt $Started -or $Capture.LastWriteTime -lt $Started) { throw 'Smoke evidence is stale' }
         $Report = Get-Content $ReportFile.FullName -Raw | ConvertFrom-Json
-        if (!$Report.passed -or $Report.checks -lt 82) { throw 'Gameplay smoke failed or is incomplete' }
+        if (!$Report.passed -or $Report.checks -lt $MinimumChecks) { throw 'Gameplay smoke failed or is incomplete' }
         Check-RunCaptures $ProjectRoot $Started
         python (Join-Path $PSScriptRoot 'verify_capture.py') $Capture.FullName
         if ($LASTEXITCODE -ne 0) { throw 'Sprite visibility check failed' }
@@ -67,13 +70,13 @@ switch ($Action) {
         $GameRoot = Join-Path $ProjectRoot 'Builds\Windows\theseus'
         $Game = Join-Path $GameRoot 'Binaries\Win64\theseus.exe'
         $Started = Get-Date
-        $Run = Start-Process -FilePath $Game -ArgumentList "-RenderOffscreen -windowed -ResX=1280 -ResY=720 -nosound -unattended -TheseusSmokeTest -abslog=`"$LogRoot\smoke-packaged.log`"" -WindowStyle Hidden -Wait -PassThru
+        $Run = Start-Process -FilePath $Game -ArgumentList "-RenderOffscreen -windowed -ResX=1280 -ResY=720 $AudioFlag -unattended -TheseusSmokeTest -abslog=`"$LogRoot\smoke-packaged.log`"" -WindowStyle Hidden -Wait -PassThru
         if ($Run.ExitCode -ne 0) { throw "Packaged game exited with code $($Run.ExitCode)" }
         $ReportFile = Get-Item (Join-Path $GameRoot 'Saved\Automation\smoke.json')
         $Capture = Get-Item (Join-Path $GameRoot 'Saved\Automation\Theseus.png')
         if ($ReportFile.LastWriteTime -lt $Started -or $Capture.LastWriteTime -lt $Started) { throw 'Packaged evidence is stale' }
         $Report = Get-Content $ReportFile.FullName -Raw | ConvertFrom-Json
-        if (!$Report.passed -or $Report.checks -lt 82) { throw 'Packaged gameplay smoke failed or is incomplete' }
+        if (!$Report.passed -or $Report.checks -lt $MinimumChecks) { throw 'Packaged gameplay smoke failed or is incomplete' }
         Check-RunCaptures $GameRoot $Started
         python (Join-Path $PSScriptRoot 'verify_capture.py') $Capture.FullName
         if ($LASTEXITCODE -ne 0) { throw 'Packaged sprite visibility check failed' }

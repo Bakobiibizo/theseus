@@ -30,6 +30,7 @@ public:
     void LoadProgress();
     void SaveProgress();
     void TogglePause();
+    void ChangeMusic(USoundWave* Track, float FadeSeconds = .6f);
     bool IsPlaying() const { return !bTitle && !bPaused && !bGameOver; }
     void DamagePlayer(int32 WeaponBay = INDEX_NONE, ETheseusWeapon Kind = ETheseusWeapon::Blaster);
     static constexpr int32 NoPlayerHit = -2;
@@ -105,6 +106,10 @@ public:
     UPROPERTY() TObjectPtr<USoundWave> HitSound;
     UPROPERTY() TObjectPtr<USoundWave> PickupSound;
     UPROPERTY() TObjectPtr<USoundWave> Music;
+    UPROPERTY() TObjectPtr<USoundWave> MenuMusic;
+    UPROPERTY() TObjectPtr<USoundWave> BossMusic;
+    UPROPERTY() TObjectPtr<USoundWave> CurrentMusic;
+    UPROPERTY() TObjectPtr<UAudioComponent> FadingMusicComponent;
     UPROPERTY() TObjectPtr<USoundWave> EndingSound;
     UPROPERTY() TObjectPtr<USoundWave> DefeatSound;
     UPROPERTY() TObjectPtr<UAudioComponent> MusicComponent;

@@ -7,6 +7,28 @@
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundWave.h"
 
+void ATheseusGameMode::ChangeMusic(USoundWave* Track, float FadeSeconds)
+{
+    // Stop any older fade before starting another transition (e.g. rapid replay).
+    if (IsValid(FadingMusicComponent)) { FadingMusicComponent->Stop(); }
+    FadingMusicComponent = nullptr;
+    if (IsValid(MusicComponent))
+    {
+        MusicComponent->SetPaused(false);
+        MusicComponent->bAutoDestroy = true;
+        if (FadeSeconds > 0.f)
+        {
+            FadingMusicComponent = MusicComponent;
+            MusicComponent->FadeOut(FadeSeconds, 0.f);
+        }
+        else { MusicComponent->Stop(); }
+    }
+    CurrentMusic = Track;
+    MusicComponent = Track ? UGameplayStatics::SpawnSound2D(this, Track, bMuted ? 0.f : .2f,
+        1.f, 0.f, nullptr, false, false) : nullptr;
+    if (MusicComponent && FadeSeconds > 0.f) { MusicComponent->FadeIn(FadeSeconds, 1.f); }
+}
+
 void ATheseusGameMode::LoadProgress()
 {
     const TCHAR* Slot = bSmokeTest ? TEXT("TheseusAutomation") : TEXT("TheseusProgress");
@@ -28,7 +50,8 @@ void ATheseusGameMode::TogglePause()
 {
     if (bTitle || bGameOver) { return; }
     bPaused = !bPaused;
-    if (MusicComponent) { MusicComponent->SetPaused(bPaused); }
+    if (IsValid(MusicComponent)) { MusicComponent->SetPaused(bPaused); }
+    if (IsValid(FadingMusicComponent)) { FadingMusicComponent->SetPaused(bPaused); }
 }
 
 void ATheseusGameMode::EndRun(bool Victory)
@@ -41,13 +64,7 @@ void ATheseusGameMode::EndRun(bool Victory)
     if (Victory) { Score += 5000 + Hull * 500; }
     BestScore = FMath::Max(BestScore, Score);
     SaveProgress();
-    if (MusicComponent)
-    {
-        MusicComponent->Stop();
-        MusicComponent->SetSound(Victory ? EndingSound.Get() : DefeatSound.Get());
-        MusicComponent->SetVolumeMultiplier(bMuted ? 0.f : .2f);
-        MusicComponent->Play();
-    }
+    ChangeMusic(Victory ? EndingSound.Get() : DefeatSound.Get(), .25f);
 }
 
 void ATheseusGameMode::AdvanceRun(float DeltaSeconds)
@@ -67,6 +84,7 @@ void ATheseusGameMode::AdvanceRun(float DeltaSeconds)
     if (!bBossSpawned && RunTime >= 4 * FMath::Max(15.f, SectorDuration))
     {
         bBossSpawned = true;
+        ChangeMusic(BossMusic);
         Boss = SpawnEnemy(ETheseusEnemy::Boss, FVector(0, 465, 5));
         Boss->bEntering = true;
         Boss->Health = BossMaxHealth; Boss->Radius = 65;

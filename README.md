@@ -36,3 +36,5 @@ The Package action builds both native targets before cooking and outputs `Builds
 `SourceAssets/manifest.json` records the unchanged original source files and hashes. Existing imported `.uasset` files are included so ordinary play does not need the neighboring Unity repository or the import tools.
 
 The current build has three weapons, enemies that fire the weapon family they drop, four sectors, a two-phase boss, animated effects, victory/defeat/replay, and locally saved best score and audio preference. The Warden uses a dedicated 170×170 pixel sprite, with an exact editable Vectorizer document in SourceAssets/Pixel. The latest pacing and enemy weapons need human balance and sound review. This is a complete arcade-loop candidate, not a claim of release certification.
+
+Soundtrack: the original intro and main-loop variations now alternate, with a separate boss track and crossfades. See [music notes](Docs/MUSIC.md).

@@ -1,4 +1,9 @@
 # Theseus validation
+## Original soundtrack sections - 2026-09-11
+
+Restored two intro loops as a 64-second menu cycle, two main loops as a 43.636-second wave cycle, and the 72-second MainOfEverything loop for boss arrival. Original audio samples are joined without resampling or inserted silence. Section transitions crossfade over 0.6 seconds; victory and defeat retain their cues with a 0.25-second transition. Pause and mute affect both sides of a crossfade; replay restores the main arrangement.
+
+Editor rules passed, and editor and packaged runs each passed 92 runtime checks with audio enabled. Tests verify loop flags/durations, menu/main/boss/victory/replay selection, actual audio component playback and pause/resume. Existing animation, alpha and muzzle-glow render checks passed. All 48 source asset hashes match. Package succeeded. Evidence: Saved/Logs/music-import.log, music-editor-test.log, music-package.log, music-packaged-test.log, and fresh editor/packaged Saved/Automation/smoke.json. Human listening remains for the authored loop joins and combat mix; automation does not assess musical quality. See Docs/MUSIC.md for preparation and test commands.
 ## One hull HP, salvage bombs and boss entrance - 2026-09-11
 
 Boss health is now 16000 * 2/3 (approximately 10,667). The player starts with one hull HP and receives no hull healing at sector transitions; equipped weapon bays retain their damage absorption behavior. Eight pickups that cannot improve a full loadout earn one banked bomb. Useful upgrades retain priority. B consumes a bomb, destroys ordinary enemies with their normal explosions, score and salvage, clears hostile shots and charge cues, and removes 5% of maximum boss health. Pause prevents activation and replay clears the inventory.

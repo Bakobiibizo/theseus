@@ -1,5 +1,7 @@
 #include "TheseusGameMode.h"
 #include "TheseusPawn.h"
+#include "Sound/SoundWave.h"
+#include "Components/AudioComponent.h"
 #include "Engine/World.h"
 #include "Components/StaticMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -25,6 +27,22 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
     if (SmokeStage == 0)
     {
         CheckSmoke(PlayerTexture && EnemyTexture && PartTexture && ShotTexture && FireSound && HitSound && PickupSound && Music, TEXT("Imported assets load"));
+        CheckSmoke(MenuMusic && Music && BossMusic && MenuMusic->bLooping && Music->bLooping && BossMusic->bLooping,
+            TEXT("All three soundtrack sections load as loops"));
+        CheckSmoke(FMath::IsNearlyEqual(MenuMusic->Duration, 64.f, .05f) && FMath::IsNearlyEqual(Music->Duration, 43.636f, .05f)
+            && FMath::IsNearlyEqual(BossMusic->Duration, 72.f, .05f), TEXT("Music contains both intro and main variations and the complete boss loop"));
+        ChangeMusic(MenuMusic, 0.f);
+        CheckSmoke(CurrentMusic == MenuMusic, TEXT("Menu selects intro pair"));
+        RestartRun();
+        CheckSmoke(CurrentMusic == Music, TEXT("Launch selects main loop pair"));
+        if (MusicComponent)
+        {
+            CheckSmoke(MusicComponent->IsPlaying() && MusicComponent->Sound == Music, TEXT("Audio device plays the selected soundtrack"));
+            TogglePause();
+            CheckSmoke(MusicComponent->bIsPaused && (!IsValid(FadingMusicComponent) || FadingMusicComponent->bIsPaused), TEXT("Pause freezes both sides of music crossfade"));
+            TogglePause();
+            CheckSmoke(!MusicComponent->bIsPaused, TEXT("Resume unpauses music"));
+        }
         CheckSmoke(IsValid(Player) && Player->GetController(), TEXT("Player spawned and possessed"));
         CheckSmoke(FMath::IsNearlyEqual(SectorDuration, 32.5f), TEXT("Four shortened sectors reach boss at 130 seconds"));
         CheckSmoke(ExhaustAnimation && ImpactAnimation && DestructionAnimation && LaserAnimation && MissileAnimation && EnemyShotAnimation && BossLaserAnimation, TEXT("Original effect and authored red laser animation atlases load"));
@@ -190,6 +208,7 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
         auto* RetainedShot = SpawnEntity(ETheseusEntity::EnemyShot, FVector(400, 100, 5));
         AdvanceRun(SectorDuration * 3);
         CheckSmoke(IsValid(Retained) && !Retained->IsActorBeingDestroyed() && !RetainedShot->IsActorBeingDestroyed(), TEXT("Boss arrival retains existing enemies and hostile fire"));
+        CheckSmoke(CurrentMusic == BossMusic, TEXT("Boss arrival changes soundtrack"));
         CheckSmoke(Boss->bEntering && Boss->GetActorLocation().Y > 445 && FMath::IsNearlyEqual(BossMaxHealth, 16000.f * 2.f / 3.f, .01f), TEXT("Reduced-health boss starts fully above the screen"));
         UpdateBoss(Boss, 1.f);
         CheckSmoke(Boss->bEntering && Boss->GetActorLocation().Y > 120 && Boss->AttackNumber == 0, TEXT("Boss descends without attacking during its entrance"));
@@ -208,6 +227,7 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
         for (auto Entity : Entities) { if (Entity->Kind == ETheseusEntity::Telegraph) { ++EnragedWarnings; } }
         CheckSmoke(EnragedWarnings == Warnings + 2, TEXT("Boss second phase adds a warning lane"));
         HitEnemy(Boss, BossMaxHealth);
+        CheckSmoke(CurrentMusic == EndingSound, TEXT("Victory selects ending cue"));
         CheckSmoke(bGameOver && bVictory && Score >= 5000, TEXT("Boss destruction awards victory and score"));
         auto* LateTarget = SpawnEnemy(ETheseusEnemy::Scout, FVector(200, 100, 5));
         const int32 FinalScore = Score;
@@ -219,6 +239,7 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
         UGameplayStatics::DeleteGameInSlot(TEXT("TheseusAutomation"), 0);
         bMuted = false;
         RestartRun();
+        CheckSmoke(CurrentMusic == Music, TEXT("Replay restores main music after victory"));
         CheckSmoke(!bPaused && !bVictory && !bBossSpawned && Sector == 1 && Score == 0, TEXT("Replay clears progression and ending state"));
         auto* Warning = SpawnEntity(ETheseusEntity::Telegraph, FVector(Player->GetActorLocation().X, 0, -5));
         Warning->Lifetime = 1.35f;

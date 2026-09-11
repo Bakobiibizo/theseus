@@ -73,14 +73,11 @@ void ATheseusGameMode::BeginPlay()
     FireSound = LoadObject<USoundWave>(nullptr, TEXT("/Game/Theseus/Audio/S_Fire.S_Fire"));
     HitSound = LoadObject<USoundWave>(nullptr, TEXT("/Game/Theseus/Audio/S_Hit.S_Hit"));
     PickupSound = LoadObject<USoundWave>(nullptr, TEXT("/Game/Theseus/Audio/S_Pickup.S_Pickup"));
-    Music = LoadObject<USoundWave>(nullptr, TEXT("/Game/Theseus/Audio/S_Music.S_Music"));
+    Music = LoadObject<USoundWave>(nullptr, TEXT("/Game/Theseus/Audio/S_WaveMusic.S_WaveMusic"));
     EndingSound = LoadObject<USoundWave>(nullptr, TEXT("/Game/Theseus/Audio/S_Ending.S_Ending"));
     DefeatSound = LoadObject<USoundWave>(nullptr, TEXT("/Game/Theseus/Audio/S_Defeat.S_Defeat"));
-    if (Music)
-    {
-        MusicComponent = UGameplayStatics::SpawnSound2D(this, Music, .2f);
-        if (MusicComponent) { MusicComponent->bAutoDestroy = false; }
-    }
+    MenuMusic = LoadObject<USoundWave>(nullptr, TEXT("/Game/Theseus/Audio/S_MenuMusic.S_MenuMusic"));
+    BossMusic = LoadObject<USoundWave>(nullptr, TEXT("/Game/Theseus/Audio/S_BossMusic.S_BossMusic"));
     auto* Camera = GetWorld()->SpawnActor<ACameraActor>(FVector(0, 0, 1500), FRotator(-90, 90, 0));
     auto* Lens = Camera->GetCameraComponent();
     Lens->ProjectionMode = ECameraProjectionMode::Orthographic;
@@ -106,6 +103,7 @@ void ATheseusGameMode::BeginPlay()
     }
     RestartRun();
     bTitle = !bSmokeTest;
+    if (bTitle) { ChangeMusic(MenuMusic, 0.f); }
     if (BackgroundTexture)
     {
         auto* Backdrop = GetWorld()->SpawnActor<ATheseusEntity>(FVector(0, 0, -30), FRotator::ZeroRotator);
@@ -131,11 +129,7 @@ void ATheseusGameMode::RestartRun()
     bTitle = false;
     bPaused = false;
     bVictory = false;
-    if (MusicComponent)
-    {
-        MusicComponent->Stop(); MusicComponent->SetSound(Music); MusicComponent->Play();
-        MusicComponent->SetPaused(false); MusicComponent->SetVolumeMultiplier(bMuted ? 0.f : .2f);
-    }
+    ChangeMusic(Music);
     ShotCooldown = 0;
     for (float& Cooldown : WeaponCooldowns) { Cooldown = 0; }
     SpawnCountdown = 1.f;
@@ -249,7 +243,8 @@ void ATheseusGameMode::Tick(float DeltaSeconds)
         if (PC->WasInputKeyJustPressed(EKeys::M))
         {
             bMuted = !bMuted;
-            if (MusicComponent) { MusicComponent->SetVolumeMultiplier(bMuted ? 0.f : .2f); }
+            if (IsValid(MusicComponent)) { MusicComponent->SetVolumeMultiplier(bMuted ? 0.f : .2f); }
+            if (IsValid(FadingMusicComponent)) { FadingMusicComponent->SetVolumeMultiplier(bMuted ? 0.f : .2f); }
             SaveProgress();
         }
         if (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::P)) { TogglePause(); }

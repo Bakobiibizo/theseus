@@ -313,5 +313,26 @@
     "destination": "/Game/Theseus/Art",
     "original": "Local Theseus art/Particles/Blue engine exhaust.png",
     "sha256": "e307c7754cac21c36e16ad89ecad99842f609af28c5f549bd67d1cebbdf95ecc"
+  },
+  {
+    "file": "Audio/S_MenuMusic.wav",
+    "name": "S_MenuMusic",
+    "destination": "/Game/Theseus/Audio",
+    "original": "Music/Intro Loop.wav + Music/Into Loop 2.wav",
+    "sha256": "13679c0d7451d6f10b5d1a1d279972c3d660e81196d450ae91511b119a2f0f09"
+  },
+  {
+    "file": "Audio/S_WaveMusic.wav",
+    "name": "S_WaveMusic",
+    "destination": "/Game/Theseus/Audio",
+    "original": "Music/Main Loop 1.wav + Music/Main Loop 2.wav",
+    "sha256": "5ab19c817ff0b4231418bca7c3f04dd7e9fbcfa21ba1c9d6a7638efd393140f4"
+  },
+  {
+    "file": "Audio/S_BossMusic.wav",
+    "name": "S_BossMusic",
+    "destination": "/Game/Theseus/Audio",
+    "original": "Music/MainOfEverything[Mix Down] - Loop.wav",
+    "sha256": "2c2ecf30c6b2c94cb4e76ad6d35eaaa9f6ba493759e08fb2f9a27bfe3d485b2d"
   }
 ]

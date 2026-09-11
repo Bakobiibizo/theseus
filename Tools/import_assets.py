@@ -29,7 +29,7 @@ for entry in manifest:
         asset.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
         asset.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON)
         asset.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_PIXELS2D)
-    if entry["name"] == "S_Music":
+    if entry["name"] in ("S_Music", "S_MenuMusic", "S_WaveMusic", "S_BossMusic"):
         asset.set_editor_property("looping", True)
     unreal.EditorAssetLibrary.save_loaded_asset(asset)
     imported.append(asset_path)
