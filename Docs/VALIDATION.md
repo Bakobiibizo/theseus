@@ -1,5 +1,14 @@
 # Theseus validation
 
+## Player orientation and muzzle charge glow — 2026-09-11
+
+Flipped the player blue exhaust and base blaster sprites according to the human playtest. Missile and laser orientations are unchanged. Replaced full-length laser warning bars and active lane borders with an additive radial muzzle glow: blue on hunters, red on the Warden. It grows from 14 to 24 units and brightens during the existing charge interval. The charge visual returns to the beam center when firing begins. Hunters hold their firing position through the volley; the boss retains its existing movement lock. Damage delay remains 0.95 seconds.
+
+An initial rendered preview caught an invisible glow despite passing gameplay assertions. Corrected the material's single-input connections and added a mandatory screenshot regression. It requires bright pixels at both muzzle positions and rejects full-length warning bars below them. The corrected editor render found 232 bright boss pixels and 233 hunter pixels; packaged output found 232 and 234 respectively. Both renders were visually inspected.
+
+Validation: one rules test and all 67 runtime checks passed in editor and packaged execution. The new checks cover compact muzzle placement, preserved warning safety and corrected player blaster/exhaust orientation. The existing animation comparison and alpha probes pass; player visibility measured 1,291 pixels and enemies 967/895. Package succeeded. Evidence: Saved/Logs/charge-build.log, charge-import.log, charge-editor-test.log, charge-package.log and charge-packaged-test.log; LaserCharge.png, Boss.png and standard captures in editor and packaged Saved/Automation directories. Human playtest remains for the cue's feel and sprite orientation.
+
+
 ## Weapon sequences, exhaust, layering and bay collision — 2026-09-11
 
 The authored GIFs were inspected across their timelines and preserved under SourceAssets/Reference with hashes. Missile launch now plays the nine-frame Missle.png once, transitions to the sixteen-frame Missle-sheet.png, and uses Missle Hit.png on impact. The Aseprite source confirms the flight cells are 20x180 at 100 ms/frame. Their baked rocket movement is compensated on a child visual, preserving the independent actor/hitbox position. Player projectile art faces upward; enemy rockets face along their downward course. Laser damage follows the visible growing beam and applies once per target.

@@ -214,7 +214,9 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
         CheckSmoke(!bPaused && !bVictory && !bBossSpawned && Sector == 1 && Score == 0, TEXT("Replay clears progression and ending state"));
         auto* Warning = SpawnEntity(ETheseusEntity::Telegraph, FVector(Player->GetActorLocation().X, 0, -5));
         Warning->Lifetime = 1.35f;
-        Warning->SetBeam(38, 620, FLinearColor(.1f, .012f, .008f));
+        Warning->BeamAnimation = BossLaserAnimation;
+        Warning->BeamAnimationYaw = 180;
+        Warning->BeginLaserCharge(FLinearColor(6.f, .3f, .1f));
         SmokeTime = 0; SmokeStage = 16;
     }
     else if (SmokeStage == 16 && SmokeTime > .2f)
@@ -262,7 +264,24 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
     {
         RestartRun(); AdvanceRun(SectorDuration * 4);
         Boss->FireCountdown = 0; UpdateBoss(Boss, .01f);
-        SmokeTime = 0; SmokeStage = 12;
+        auto* Blue = SpawnEnemy(ETheseusEnemy::Hunter, FVector(-220, 140, 5));
+        Blue->Velocity = FVector::ZeroVector; FireEnemyWeapons(Blue);
+        SmokeTime = 0; SmokeStage = 25;
+    }
+    else if (SmokeStage == 25 && SmokeTime > .4f)
+    {
+        int32 GlowingMuzzles = 0;
+        for (auto Entity : Entities)
+        {
+            if (Entity->Kind != ETheseusEntity::Telegraph) { continue; }
+            const FVector Tip = Entity->Visual->GetComponentLocation();
+            if (Entity->ChargeMaterial && Entity->Visual->GetComponentScale().Y < .3f &&
+                FMath::IsNearlyEqual(Tip.Y, Entity->GetActorLocation().Y + Entity->BeamLength * .5f)) { ++GlowingMuzzles; }
+        }
+        CheckSmoke(GlowingMuzzles == 2, TEXT("Blue and red laser warnings are compact glows at the muzzle"));
+        CheckSmoke(Hull == 3, TEXT("Muzzle charge preserves the harmless warning delay"));
+        FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("Automation/LaserCharge.png"), false, false);
+        SmokeStage = 12;
     }
     else if (SmokeStage == 12 && SmokeTime > 1.04f)
     {
@@ -345,6 +364,10 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
             if (Entity->Kind == ETheseusEntity::LaserBeam && Entity->AnimationMaterial &&
                 Entity->AnimationMaterial->K2_GetTextureParameterValue(TEXT("Sprite")) == LaserAnimation) { ++Lasers; }
         }
+        CheckSmoke(Entities.ContainsByPredicate([](const auto& Entity) {
+            return Entity->Kind == ETheseusEntity::PlayerShot && Entity->Weapon == ETheseusWeapon::Blaster &&
+                FMath::IsNearlyZero(Entity->GetActorRotation().Yaw);
+        }), TEXT("Player blaster uses the corrected sprite orientation"));
         CheckSmoke(Rockets == 2 && Lasers == 2, TEXT("Normal player fire launches both equipped animated weapon families"));
         SmokeTime = 0; SmokeStage = 21;
     }
@@ -385,7 +408,8 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
         CheckSmoke(!IsValid(Exhaust) || Exhaust->IsActorBeingDestroyed(), TEXT("Enemy destruction removes its exhaust"));
         CheckSmoke(Entities.ContainsByPredicate([this](const auto& Entity) {
             return Entity->Kind == ETheseusEntity::Effect && Entity->AnimationMaterial &&
-                Entity->AnimationMaterial->K2_GetTextureParameterValue(TEXT("Sprite")) == PlayerExhaustAnimation;
+                Entity->AnimationMaterial->K2_GetTextureParameterValue(TEXT("Sprite")) == PlayerExhaustAnimation &&
+                FMath::IsNearlyEqual(FMath::Abs(Entity->GetActorRotation().Yaw), 180.f);
         }), TEXT("Player uses blue exhaust"));
         const FVector Bay = Player->Weapons[2]->GetComponentLocation();
         CheckSmoke(PlayerSegmentHit(Bay + FVector(0, 70, 0), Bay - FVector(0, 70, 0), 6) == 2,

@@ -49,22 +49,23 @@ void ATheseusEntity::SetAnimationFrame(int32 Frame)
     }
 }
 
-void ATheseusEntity::KeepBeamGuide()
+void ATheseusEntity::BeginLaserCharge(FLinearColor Tint)
 {
-    // Narrow borders preserve the warning lane without filling the transparent beam.
-    for (float Side : {-1.f, 1.f})
-    {
-        auto* Guide = NewObject<UStaticMeshComponent>(this);
-        AddInstanceComponent(Guide);
-        Guide->SetupAttachment(Visual);
-        Guide->SetStaticMesh(Visual->GetStaticMesh());
-        Guide->SetMaterial(0, Visual->GetMaterial(0));
-        Guide->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        Guide->SetCastShadow(false);
-        Guide->SetRelativeScale3D(FVector(1.f / BeamWidth, 1, 1));
-        Guide->SetRelativeLocation(FVector(Side * 50.f, 0, -1));
-        Guide->RegisterComponent();
-    }
+    ChargeTint = Tint;
+    auto* Material = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Theseus/Art/M_LaserCharge.M_LaserCharge"));
+    ChargeMaterial = UMaterialInstanceDynamic::Create(Material, this);
+    Visual->SetMaterial(0, ChargeMaterial);
+    Visual->SetRelativeLocation(FVector(0, BeamLength * .5f, 12));
+    UpdateLaserCharge();
+}
+
+void ATheseusEntity::UpdateLaserCharge()
+{
+    if (!ChargeMaterial) { return; }
+    const float Charge = FMath::Clamp(Age / FMath::Max(.01f, BeamDelay), 0.f, 1.f);
+    const float Size = 14.f + 10.f * Charge;
+    Visual->SetWorldScale3D(FVector(Size / 100.f, Size / 100.f, 1));
+    ChargeMaterial->SetVectorParameterValue(TEXT("Tint"), ChargeTint * (1.f + 5.f * Charge));
 }
 
 void ATheseusEntity::SetBeam(float Width, float Length, FLinearColor Tint)

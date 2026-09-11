@@ -23,7 +23,10 @@ public:
     void PlayAnimation(UTexture2D* Texture, int32 Frames, float FramesPerSecond, FVector2D Size, bool Loop = false, int32 Columns = 0);
     void UpdateAnimation(float DeltaSeconds);
     void SetAnimationFrame(int32 Frame);
-    void KeepBeamGuide();
+    void BeginLaserCharge(FLinearColor Tint);
+    void UpdateLaserCharge();
+    UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> ChargeMaterial;
+    FLinearColor ChargeTint = FLinearColor::White;
     int32 AnimationFrame = 0;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> AnimationMaterial;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly) TObjectPtr<UStaticMeshComponent> Visual;

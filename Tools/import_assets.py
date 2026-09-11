@@ -122,6 +122,41 @@ if not unreal.EditorAssetLibrary.does_asset_exist('/Game/Theseus/Art/M_Glow'):
     unreal.MaterialEditingLibrary.recompile_material(glow)
     unreal.EditorAssetLibrary.save_loaded_asset(glow)
 
+# Additive radial falloff: a compact bright muzzle glow with no rectangular lane.
+charge = unreal.load_asset('/Game/Theseus/Art/M_LaserCharge')
+if not charge:
+    charge = asset_tools.create_asset('M_LaserCharge', '/Game/Theseus/Art', unreal.Material, unreal.MaterialFactoryNew())
+if charge:
+    unreal.MaterialEditingLibrary.delete_all_material_expressions(charge)
+    charge.set_editor_property('blend_mode', unreal.BlendMode.BLEND_ADDITIVE)
+    charge.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT)
+    charge.set_editor_property('two_sided', True)
+    edit = unreal.MaterialEditingLibrary
+    uv = edit.create_material_expression(charge, unreal.MaterialExpressionTextureCoordinate, -800, 0)
+    center = edit.create_material_expression(charge, unreal.MaterialExpressionConstant2Vector, -800, 150)
+    center.set_editor_property('r', .5)
+    center.set_editor_property('g', .5)
+    distance = edit.create_material_expression(charge, unreal.MaterialExpressionDistance, -600, 0)
+    edit.connect_material_expressions(uv, '', distance, 'A')
+    edit.connect_material_expressions(center, '', distance, 'B')
+    scale = edit.create_material_expression(charge, unreal.MaterialExpressionMultiply, -400, 0)
+    scale.set_editor_property('const_b', 2.0)
+    edit.connect_material_expressions(distance, '', scale, 'A')
+    inverse = edit.create_material_expression(charge, unreal.MaterialExpressionOneMinus, -250, 0)
+    assert edit.connect_material_expressions(scale, '', inverse, '')
+    falloff = edit.create_material_expression(charge, unreal.MaterialExpressionSaturate, -100, 0)
+    assert edit.connect_material_expressions(inverse, '', falloff, '')
+    soft = edit.create_material_expression(charge, unreal.MaterialExpressionMultiply, 50, 0)
+    edit.connect_material_expressions(falloff, '', soft, 'A')
+    edit.connect_material_expressions(falloff, '', soft, 'B')
+    tint = edit.create_material_expression(charge, unreal.MaterialExpressionVectorParameter, -200, 200)
+    tint.set_editor_property('parameter_name', 'Tint')
+    tint.set_editor_property('default_value', unreal.LinearColor(.3, 1.5, 6, 1))
+    assert edit.connect_material_property(tint, 'RGB', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    assert edit.connect_material_property(soft, '', unreal.MaterialProperty.MP_OPACITY)
+    edit.recompile_material(charge)
+    unreal.EditorAssetLibrary.save_loaded_asset(charge)
+
 # Blueprint exposes the native tuning values in an inspectable editor asset.
 bp_path = "/Game/Theseus/Blueprints/BP_TheseusGameMode"
 if not unreal.EditorAssetLibrary.does_asset_exist(bp_path):

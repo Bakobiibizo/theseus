@@ -136,7 +136,8 @@ void ATheseusGameMode::FireEnemyWeapons(ATheseusEntity* Enemy)
             Beam->Weapon = Family; Beam->BeamWidth = 16; Beam->BeamLength = Length;
             Beam->BeamDelay = .7f; Beam->BeamDamageDelay = .95f; Beam->Lifetime = 1.25f;
             Beam->BeamAnimation = LaserAnimation;
-            Beam->SetBeam(16, Length, FLinearColor(.01f, .03f, .12f));
+            Beam->BeginLaserCharge(FLinearColor(.3f, 1.5f, 6.f));
+            Enemy->AttackLockUntil = Enemy->Age + Beam->Lifetime;
             continue;
         }
         const int32 ShotCount = Family == ETheseusWeapon::Blaster && Enemy->FirePattern == ETheseusPattern::Fan ? 3 : 1;

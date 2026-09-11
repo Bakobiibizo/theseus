@@ -38,3 +38,6 @@ Animation.gif (80 frames, 9.6 seconds) and Animation2.gif (16 frames, 1.92 secon
 Missle.ase confirms that Missle-sheet.png is a horizontal strip of sixteen 20x180 frames at 100 ms/frame, not a composition image. Its embedded rocket motion must be compensated when the game moves the projectile actor. Missle.aseprite separately contains the nine 20x20 launch frames. Runtime launch is 0.3 seconds followed by the authored 10-fps flight sequence; gameplay trajectory and hitbox remain on the rocket.
 
 Lazer-Hit.png has an opaque grey background (RGB 41,41,41). Its visible pixels exactly match Lazer Hit.png, whose alpha is transparent outside the artwork. The transparent export is used directly; neither source file was modified.
+
+
+Laser charge warnings now use M_LaserCharge, an additive radial glow at the muzzle that grows and brightens over the existing warning interval. The blue hunter and red boss share this cue; full-lane warning geometry and active beam borders are removed. The player blue exhaust and base blaster orientations follow the latest human playtest correction (exhaust yaw 180, blaster yaw 0); missile and laser orientation is unchanged.

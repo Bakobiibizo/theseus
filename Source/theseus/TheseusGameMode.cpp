@@ -168,7 +168,7 @@ ATheseusEntity* ATheseusGameMode::SpawnEntity(ETheseusEntity Kind, FVector Posit
         Entity->FireCountdown = Random.FRandRange(1.2f, 2.8f);
         break;
     case ETheseusEntity::PlayerShot:
-        Entity->SetActorRotation(FRotator(0, 180, 0));
+        Entity->SetActorRotation(FRotator::ZeroRotator);
         Entity->PlayAnimation(ShotTexture, 6, 24, FVector2D(16.f * 4.f / 7.f, 16), true);
         Entity->Velocity.Y = 700;
         Entity->Radius = 5;
@@ -317,7 +317,7 @@ void ATheseusGameMode::Tick(float DeltaSeconds)
                 if (!bSmokeTest)
                 {
                     if (Entity->EnemyRole == ETheseusEnemy::Hunter)
-                    { Position.X = FMath::FInterpConstantTo(Position.X, Player->GetActorLocation().X, DeltaSeconds, 75.f); }
+                    { if (Entity->Age >= Entity->AttackLockUntil) { Position.X = FMath::FInterpConstantTo(Position.X, Player->GetActorLocation().X, DeltaSeconds, 75.f); } else { Position = PreviousPosition; } }
                     else { Position.X = Entity->BaseX + FMath::Sin(Entity->Age * 1.5f) * 55.f; }
                 }
                 Entity->FireCountdown -= DeltaSeconds;
@@ -329,13 +329,14 @@ void ATheseusGameMode::Tick(float DeltaSeconds)
             if (Entity->Kind == ETheseusEntity::Salvage && FVector::Dist2D(Position, Player->GetActorLocation()) < 110)
             { Position += (Player->GetActorLocation() - Position).GetSafeNormal2D() * 150.f * DeltaSeconds; }
             Entity->SetActorLocation(Position);
+            if (Entity->Kind == ETheseusEntity::Telegraph && Entity->Age < Entity->BeamDelay) { Entity->UpdateLaserCharge(); }
             if (Entity->Kind == ETheseusEntity::Telegraph && Entity->Age >= Entity->BeamDelay)
             {
                 if (Entity->Age - DeltaSeconds < Entity->BeamDelay)
                 {
                     if (Entity->BeamAnimation)
                     {
-                        Entity->KeepBeamGuide();
+                        Entity->Visual->SetRelativeLocation(FVector::ZeroVector);
                         Entity->PlayAnimation(Entity->BeamAnimation, 11, Entity->BeamAnimationRate, FVector2D(Entity->BeamWidth, Entity->BeamLength));
                         Entity->SetActorRotation(FRotator(0, Entity->BeamAnimationYaw, 0));
                     }

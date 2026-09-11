@@ -133,7 +133,7 @@ void ATheseusGameMode::UpdateBoss(ATheseusEntity* Enemy, float DeltaSeconds)
         Warning->BeamDelay = .7f;
         Warning->BeamAnimationRate = 32.f;
         Warning->BeamHoldFrame = 8;
-        Warning->SetBeam(38, Length, FLinearColor(.1f, .012f, .008f));
+        Warning->BeginLaserCharge(FLinearColor(6.f, .3f, .1f));
     }
     Enemy->AttackLockUntil = Enemy->Age + 1.45f;
     Enemy->FireCountdown = Enraged ? 2.2f : 3.2f;
