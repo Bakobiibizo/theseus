@@ -19,6 +19,10 @@ public:
     virtual void BeginPlay() override;
     virtual void Tick(float DeltaSeconds) override;
     void Fire();
+    void UseBomb();
+    int32 BombParts = 0;
+    int32 Bombs = 0;
+    float BombFlash = 0;
     void RestartRun();
     void AdvanceRun(float DeltaSeconds);
     void UpdateBoss(ATheseusEntity* Enemy, float DeltaSeconds);
@@ -53,7 +57,7 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Theseus|Combat", meta=(ClampMin="0.5")) float SpawnInterval = 2.2f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Theseus|Combat", meta=(ClampMin="10")) float EnemySpeed = 48.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Theseus|Combat", meta=(ClampMin="0", ClampMax="1")) float DropChance = .75f;
-    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Theseus") int32 Hull = 3;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Theseus") int32 Hull = 1;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Theseus") int32 Kills = 0;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Theseus") float RunTime = 0.f;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Theseus") bool bGameOver = false;
@@ -122,7 +126,7 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Theseus|Run", meta=(ClampMin="15")) float SectorDuration = 32.5f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Theseus|Run", meta=(ClampMin="1", ClampMax="4")) int32 MaxEnemyMounts = 1;
     UPROPERTY() TObjectPtr<ATheseusEntity> Boss;
-    static constexpr float BossMaxHealth = 16000.f;
+    static constexpr float BossMaxHealth = 16000.f * (2.f / 3.f);
 
 private:
     float ShotCooldown = 0.f;

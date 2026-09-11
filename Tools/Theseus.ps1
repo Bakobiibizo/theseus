@@ -24,7 +24,7 @@ function Run-Editor([string]$Arguments) {
 }
 
 function Check-RunCaptures([string]$Root, [datetime]$Started) {
-    foreach ($Name in @('Title','Boss','Victory','EffectsA','EffectsB','PlayerWeapons','PlayerWeaponsFlight','LaserCharge')) {
+    foreach ($Name in @('Title','Boss','Victory','EffectsA','EffectsB','PlayerWeapons','PlayerWeaponsFlight','LaserCharge','BossEntry','Bomb')) {
         $Image = Get-Item (Join-Path $Root "Saved\Automation\$Name.png")
         if ($Image.LastWriteTime -lt $Started -or $Image.Length -lt 1000) { throw "Missing or stale $Name capture" }
     }
@@ -52,7 +52,7 @@ switch ($Action) {
         $Capture = Get-Item (Join-Path $ProjectRoot 'Saved\Automation\Theseus.png')
         if ($ReportFile.LastWriteTime -lt $Started -or $Capture.LastWriteTime -lt $Started) { throw 'Smoke evidence is stale' }
         $Report = Get-Content $ReportFile.FullName -Raw | ConvertFrom-Json
-        if (!$Report.passed -or $Report.checks -lt 67) { throw 'Gameplay smoke failed or is incomplete' }
+        if (!$Report.passed -or $Report.checks -lt 82) { throw 'Gameplay smoke failed or is incomplete' }
         Check-RunCaptures $ProjectRoot $Started
         python (Join-Path $PSScriptRoot 'verify_capture.py') $Capture.FullName
         if ($LASTEXITCODE -ne 0) { throw 'Sprite visibility check failed' }
@@ -73,7 +73,7 @@ switch ($Action) {
         $Capture = Get-Item (Join-Path $GameRoot 'Saved\Automation\Theseus.png')
         if ($ReportFile.LastWriteTime -lt $Started -or $Capture.LastWriteTime -lt $Started) { throw 'Packaged evidence is stale' }
         $Report = Get-Content $ReportFile.FullName -Raw | ConvertFrom-Json
-        if (!$Report.passed -or $Report.checks -lt 67) { throw 'Packaged gameplay smoke failed or is incomplete' }
+        if (!$Report.passed -or $Report.checks -lt 82) { throw 'Packaged gameplay smoke failed or is incomplete' }
         Check-RunCaptures $GameRoot $Started
         python (Join-Path $PSScriptRoot 'verify_capture.py') $Capture.FullName
         if ($LASTEXITCODE -ne 0) { throw 'Packaged sprite visibility check failed' }

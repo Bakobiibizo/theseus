@@ -101,13 +101,13 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
     }
     else if (SmokeStage == 4 && Loadout.Count() == 1)
     {
-        CheckSmoke(Hull == 3, TEXT("Attachment absorbs hit before hull"));
+        CheckSmoke(Hull == 1, TEXT("Attachment absorbs hit before hull"));
         const bool HasSalvage = Entities.ContainsByPredicate([](const auto& Entity)
         { return IsValid(Entity) && !Entity->IsActorBeingDestroyed() && Entity->Kind == ETheseusEntity::Salvage; });
         CheckSmoke(!HasSalvage, TEXT("Destroyed player weapon creates no collectible salvage"));
         CheckSmoke(Loadout.Parts == 1, TEXT("Weapon damage preserves existing spare parts"));
         DamagePlayer();
-        CheckSmoke(Hull == 3, TEXT("Damage grace period prevents repeated hit"));
+        CheckSmoke(Hull == 1, TEXT("Damage grace period prevents repeated hit"));
         SmokeStage = 7;
         SmokeTime = 0;
     }
@@ -115,6 +115,7 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
     {
         CheckSmoke(Loadout.Count() == 1 && Loadout.Parts == 1, TEXT("Lost weapon stays lost after the pickup and immunity windows"));
         for (int32 Part = 0; Part < 9; ++Part) { CollectPart(); }
+        Loadout.Parts = 2; // Existing reserves must still never repair damage automatically.
         Invulnerability = 0;
         DamagePlayer();
         CheckSmoke(Loadout.Count() == 3 && Loadout.Parts == 2, TEXT("Stored reserve does not auto-repair weapon damage"));
@@ -122,10 +123,10 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
         Entities.Empty();
         Loadout = FTheseusLoadout();
         Player->RefreshWeapons();
-        for (int32 Hit = 0; Hit < 3; ++Hit) { Invulnerability = 0; DamagePlayer(); }
-        CheckSmoke(bGameOver && Hull == 0, TEXT("Three hull hits end run"));
+        Invulnerability = 0; DamagePlayer();
+        CheckSmoke(bGameOver && Hull == 0, TEXT("One unprotected hull hit ends run"));
         RestartRun();
-        CheckSmoke(!bGameOver && Hull == 3 && Kills == 0 && Loadout.Count() == 0 && Entities.IsEmpty(), TEXT("Restart clears run state"));
+        CheckSmoke(!bGameOver && Hull == 1 && Kills == 0 && Loadout.Count() == 0 && Entities.IsEmpty(), TEXT("Restart clears run state"));
         CheckSmoke(LaserPartTexture && MissilePartTexture && HunterTexture && BomberTexture && BossTexture && LaserSound && MissileSound && EndingSound && DefeatSound && BackgroundTexture && ExplosionTexture && ExhaustTexture, TEXT("Weapon variety and authored presentation assets load"));
         auto* Near = SpawnEnemy(ETheseusEnemy::Hunter, FVector(0, -30, 5));
         auto* Far = SpawnEnemy(ETheseusEnemy::Bomber, FVector(0, 100, 5));
@@ -178,14 +179,21 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
         RestartRun();
         Hull = 1;
         AdvanceRun(SectorDuration + .1f);
-        CheckSmoke(Sector == 2 && Hull == 2, TEXT("Sector advances and restores one hull point"));
+        CheckSmoke(Sector == 2 && Hull == 1, TEXT("Sector advances without increasing one-HP hull"));
         TogglePause();
         const float PausedTime = RunTime;
         const int32 PausedEntities = Entities.Num();
         AdvanceRun(20.f); Fire();
         CheckSmoke(bPaused && RunTime == PausedTime && Entities.Num() == PausedEntities, TEXT("Pause blocks progression and firing"));
         TogglePause();
+        auto* Retained = SpawnEnemy(ETheseusEnemy::Scout, FVector(400, 150, 5));
+        auto* RetainedShot = SpawnEntity(ETheseusEntity::EnemyShot, FVector(400, 100, 5));
         AdvanceRun(SectorDuration * 3);
+        CheckSmoke(IsValid(Retained) && !Retained->IsActorBeingDestroyed() && !RetainedShot->IsActorBeingDestroyed(), TEXT("Boss arrival retains existing enemies and hostile fire"));
+        CheckSmoke(Boss->bEntering && Boss->GetActorLocation().Y > 445 && FMath::IsNearlyEqual(BossMaxHealth, 16000.f * 2.f / 3.f, .01f), TEXT("Reduced-health boss starts fully above the screen"));
+        UpdateBoss(Boss, 1.f);
+        CheckSmoke(Boss->bEntering && Boss->GetActorLocation().Y > 120 && Boss->AttackNumber == 0, TEXT("Boss descends without attacking during its entrance"));
+        UpdateBoss(Boss, 2.f);
         CheckSmoke(Sector == 4 && IsValid(Boss) && bBossSpawned && Boss->Health == BossMaxHealth, TEXT("Four sectors lead to final boss"));
         CheckSmoke(Boss->AnimationMaterial && Boss->AnimationFrame < 12, TEXT("Boss enters with authored idle animation"));
         Boss->FireCountdown = 0;
@@ -221,12 +229,12 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
     }
     else if (SmokeStage == 16 && SmokeTime > .2f)
     {
-        CheckSmoke(Hull == 3, TEXT("Warning lane gives time to dodge before damage"));
+        CheckSmoke(Hull == 1, TEXT("Warning lane gives time to dodge before damage"));
         SmokeStage = 17;
     }
     else if (SmokeStage == 17 && SmokeTime > 1.1f)
     {
-        CheckSmoke(Hull == 2, TEXT("Active boss beam damages player once during immunity window"));
+        CheckSmoke(Hull == 0 && bGameOver, TEXT("Active boss beam destroys an unprotected one-HP ship"));
         RestartRun();
         // A stable rendered scene is left briefly for screenshot verification.
         Player->UpdateExhaust();
@@ -262,7 +270,23 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
     }
     else if (SmokeStage == 11 && SmokeTime > .6f)
     {
-        RestartRun(); AdvanceRun(SectorDuration * 4);
+        RestartRun();
+        SpawnEnemy(ETheseusEnemy::Scout, FVector(400, 150, 5))->Velocity = FVector::ZeroVector;
+        AdvanceRun(SectorDuration * 4);
+        SmokeTime = 0; SmokeStage = 27;
+    }
+    else if (SmokeStage == 27 && SmokeTime > 1.2f)
+    {
+        CheckSmoke(IsValid(Boss) && Boss->bEntering && Boss->GetActorLocation().Y < 465 && Boss->GetActorLocation().Y > 120,
+            TEXT("Runtime boss entrance survives offscreen culling and moves downward"));
+        FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("Automation/BossEntry.png"), false, false);
+        SmokeStage = 28;
+    }
+    else if (SmokeStage == 28 && SmokeTime > 3.f)
+    {
+        CheckSmoke(!Boss->bEntering && FMath::IsNearlyEqual(Boss->GetActorLocation().Y, 120.f), TEXT("Boss reaches its arena position before firing"));
+        Invulnerability = 5.f; // Keep the visual checkpoint alive after the entrance delay.
+        Boss->SetActorLocation(FVector(0, 120, 5)); Boss->AttackLockUntil = Boss->Age + 1.45f;
         Boss->FireCountdown = 0; UpdateBoss(Boss, .01f);
         auto* Blue = SpawnEnemy(ETheseusEnemy::Hunter, FVector(-220, 140, 5));
         Blue->Velocity = FVector::ZeroVector; FireEnemyWeapons(Blue);
@@ -279,7 +303,7 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
                 FMath::IsNearlyEqual(Tip.Y, Entity->GetActorLocation().Y + Entity->BeamLength * .5f)) { ++GlowingMuzzles; }
         }
         CheckSmoke(GlowingMuzzles == 2, TEXT("Blue and red laser warnings are compact glows at the muzzle"));
-        CheckSmoke(Hull == 3, TEXT("Muzzle charge preserves the harmless warning delay"));
+        CheckSmoke(Hull == 1, TEXT("Muzzle charge preserves the harmless warning delay"));
         FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("Automation/LaserCharge.png"), false, false);
         SmokeStage = 12;
     }
@@ -300,6 +324,7 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
     }
     else if (SmokeStage == 14 && SmokeTime > .6f)
     {
+        CheckSmoke(bVictory, TEXT("Boss visual checkpoint reaches victory after its entrance and attacks"));
         FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("Automation/Victory.png"), false, false);
         SmokeTime = 0; SmokeStage = 15;
     }
@@ -423,7 +448,7 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
     }
     else if (SmokeStage == 24 && SmokeTime > .15f)
     {
-        CheckSmoke(!Loadout.Slots[2] && Loadout.Slots[3] && Hull == 3,
+        CheckSmoke(!Loadout.Slots[2] && Loadout.Slots[3] && Hull == 1,
             TEXT("Real projectile collision destroys the struck bay, not the opposite weapon"));
         const FVector EmptyBay = Player->Weapons[2]->GetComponentLocation();
         CheckSmoke(PlayerSegmentHit(EmptyBay, EmptyBay, 1) == NoPlayerHit,
@@ -434,6 +459,40 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
             return Texture == ShieldHitAnimation || Texture == ShieldUpAnimation || Texture == ShieldDownAnimation;
         });
         CheckSmoke(!ShieldVisible, TEXT("Player has no automatic shield effects"));
+        RestartRun();
+        for (int32 Part = 0; Part < 8; ++Part) { CollectPart(ETheseusWeapon::Laser); }
+        for (int32 Part = 0; Part < 7; ++Part) { CollectPart(ETheseusWeapon::Blaster); }
+        CheckSmoke(BombParts == 7 && Bombs == 0 && Loadout.Count() == 4, TEXT("Seven unusable full-loadout parts charge but do not award a bomb"));
+        CollectPart(ETheseusWeapon::Missile);
+        CheckSmoke(BombParts == 0 && Bombs == 1, TEXT("Eight excess parts across families award one bomb"));
+        for (int32 Part = 0; Part < 8; ++Part) { CollectPart(ETheseusWeapon::Laser); }
+        CheckSmoke(Bombs == 2, TEXT("Additional excess salvage banks another bomb"));
+        AdvanceRun(SectorDuration * 4); UpdateBoss(Boss, 3.f);
+        auto* Enemy = SpawnEnemy(ETheseusEnemy::Scout, FVector(250, 150, 5));
+        auto* Shot = SpawnEntity(ETheseusEntity::EnemyShot, FVector(100, 150, 5));
+        auto* Warning = SpawnEntity(ETheseusEntity::Telegraph, FVector(100, 0, 5));
+        auto* Part = SpawnPart(ETheseusWeapon::Laser, FVector(300, -100, 3));
+        TogglePause(); UseBomb();
+        CheckSmoke(Bombs == 2 && Enemy->Health == 60, TEXT("Bomb cannot be used while paused"));
+        TogglePause(); UseBomb();
+        CheckSmoke(Bombs == 1 && Enemy->IsActorBeingDestroyed() && Shot->IsActorBeingDestroyed() && Warning->IsActorBeingDestroyed(), TEXT("Bomb consumes one charge and clears ordinary enemies and hostile fire"));
+        CheckSmoke(FMath::IsNearlyEqual(Boss->Health, BossMaxHealth * .95f, .01f) && !Part->IsActorBeingDestroyed(), TEXT("Bomb deals five percent maximum boss health and preserves salvage"));
+        Bombs = 0; const float Before = Boss->Health; UseBomb();
+        CheckSmoke(Boss->Health == Before, TEXT("Empty bomb inventory cannot damage boss"));
+        SmokeTime = 0; SmokeStage = 29;
+    }
+    else if (SmokeStage == 29 && SmokeTime > .08f)
+    {
+        FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("Automation/Bomb.png"), false, false);
+        SmokeStage = 30;
+    }
+    else if (SmokeStage == 30 && SmokeTime > .4f)
+    {
+        RestartRun();
+        CheckSmoke(Bombs == 0 && BombParts == 0 && Hull == 1, TEXT("Replay resets bombs and restores one hull HP"));
+        for (int32 Part = 0; Part < 8; ++Part) { CollectPart(); }
+        CollectPart(ETheseusWeapon::Laser); CollectPart(ETheseusWeapon::Laser);
+        CheckSmoke(BombParts == 0 && Loadout.Types[0] == ETheseusWeapon::Laser, TEXT("Useful full-loadout upgrades take priority over bomb conversion"));
         FinishSmoke();
     }
     if (SmokeStage < 5 && SmokeTime > 20) { CheckSmoke(false, TEXT("Gameplay smoke timed out")); FinishSmoke(); }

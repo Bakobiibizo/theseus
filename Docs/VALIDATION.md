@@ -1,4 +1,13 @@
 # Theseus validation
+## One hull HP, salvage bombs and boss entrance - 2026-09-11
+
+Boss health is now 16000 * 2/3 (approximately 10,667). The player starts with one hull HP and receives no hull healing at sector transitions; equipped weapon bays retain their damage absorption behavior. Eight pickups that cannot improve a full loadout earn one banked bomb. Useful upgrades retain priority. B consumes a bomb, destroys ordinary enemies with their normal explosions, score and salvage, clears hostile shots and charge cues, and removes 5% of maximum boss health. Pause prevents activation and replay clears the inventory.
+
+The boss enters from Y=465 to Y=120 over approximately 2.9 seconds without firing. Existing enemies and shots remain during arrival. Attached exhaust and the entering boss survive offscreen culling. HUD and title show bomb controls and progress.
+
+Validation: the editor rules test and all 82 editor runtime checks passed. Packaging succeeded and all 82 packaged runtime checks passed, including bomb banking, upgrade priority, damage, pause/reset behavior, retained enemies, entrance movement and victory. Existing animation, transparency and muzzle-glow render checks passed. Editor BossEntry, Bomb and Title captures were visually inspected. Human playtesting remains for balance and bomb feel.
+
+Evidence: Saved/Logs/bomb-editor-test.log, bomb-package.log and bomb-packaged-test.log; fresh Saved/Automation/smoke.json and BossEntry.png/Bomb.png captures in both editor and packaged output.
 
 ## Both blaster sprites flipped — 2026-09-11
 

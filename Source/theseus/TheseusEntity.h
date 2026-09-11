@@ -40,6 +40,7 @@ public:
     float BaseX = 0.f;
     float Damage = 30.f;
     bool bMissileInFlight = false;
+    bool bEntering = false;
     TArray<TWeakObjectPtr<ATheseusEntity>> LaserHits;
     UPROPERTY() TObjectPtr<ATheseusEntity> Exhaust;
     int32 ScoreValue = 100;

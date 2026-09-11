@@ -2,11 +2,12 @@
 
 A small Unreal Engine 5.8 arcade shooter rebuilt from SpaceFireJam to explore game-development automation. Recover parts, assemble weapons, and keep the hull alive.
 
-Open `theseus.uproject`, press Play, click the viewport, then press Enter to launch. Four 32.5-second sectors lead to the Warden boss at 2:10. Two matching parts assemble a weapon; full slots upgrade in the order laser > missile > blaster. Damage tears attachments away before hitting the hull.
+Open `theseus.uproject`, press Play, click the viewport, then press Enter to launch. Four 32.5-second sectors lead to the Warden boss at 2:10. Two matching parts assemble a weapon; full slots upgrade in the order laser > missile > blaster. Damage tears attachments away before hitting the one-HP hull. Eight parts that cannot improve a full loadout earn a bomb; press B to clear enemies and hostile fire and deal 5% of maximum boss health. The boss flies in from above without removing existing enemies.
 
 - **WASD / arrows:** move
 - **Space / left mouse, held:** fire
 - **Enter:** launch / replay
+- **B:** use a salvage bomb (eight excess parts)
 - **P:** pause / resume (also Escape in standalone)
 - **R:** restart from pause or the result screen
 - **M:** toggle sound

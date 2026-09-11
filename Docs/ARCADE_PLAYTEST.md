@@ -4,9 +4,9 @@ Launch the packaged `Builds/Windows/theseus.exe`, or press Play in the editor an
 
 ## The run
 
-Four 32.5-second sectors lead to the Warden at 2:10, half the original travel time. Spawn rates, ordinary enemy health/movement, boss health and boss attack cadence retain the prior settings. Each new sector restores one hull point, up to three; entering the boss fight also restores one. Hits on an equipped weapon bay destroy that particular attachment. Bullets use swept collision, and ships and laser lanes also hit the bays. Hits on the central hull remove the outermost remaining weapon first. When no attachment remains, three hull hits end the run. The grace period prevents a collision pileup from removing several pieces at once.
+Four 32.5-second sectors lead to the Warden at 2:10, half the original travel time. Spawn rates, ordinary enemy health/movement, boss health and boss attack cadence retain the prior settings. The player has one hull HP; sectors and boss arrival do not add hull health. Hits on an equipped weapon bay destroy that particular attachment. Bullets use swept collision, and ships and laser lanes also hit the bays. Hits on the central hull remove the outermost remaining weapon first. When no attachment remains, one hull hit ends the run. The grace period prevents a collision pileup from removing several pieces at once.
 
-Two matching salvage parts build one attachment in the first free slot. Four attachments fit. When full, a matching pair replaces the weakest lower-tier weapon: laser > missile > blaster. A missile cannot replace a laser, and blasters never downgrade another weapon. A single part cannot upgrade a slot. If no upgrade is possible, up to two parts per family remain in reserve. Damage never produces salvage or spends that reserve; a later matching pickup triggers assembly.
+Two matching salvage parts build one attachment in the first free slot. Four attachments fit. When full, a matching pair replaces the weakest lower-tier weapon: laser > missile > blaster. A missile cannot replace a laser, and blasters never downgrade another weapon. A single part cannot upgrade a slot. If a pickup cannot improve a full loadout, it becomes bomb salvage instead. Every eight such pickups award one bomb; different families contribute to the same meter. Useful upgrades still consume their matching pairs normally, and previously stored reserves remain available after losing an attachment. Damage never produces salvage or spends that reserve; a later matching pickup triggers assembly.
 
 | Family | Weapon | Enemy | Identification |
 | --- | --- | --- | --- |
@@ -18,7 +18,7 @@ Enemy lasers show a bright glow at the gun tip before firing. Blue hunters hold 
 
 Native enemy spawning supports one, two or four mounts, with pattern selected separately. `MaxEnemyMounts` in the game mode defaults to 1. Setting it to 2 enables twin mounts from sector three; 4 enables four mounts in sector four. More mounts multiply the time between volleys. These heavier loadouts are opt-in pending balance review; distinct hull artwork for them remains future work.
 
-The Warden alternates aimed spreads with charged lasers. A bright red muzzle glow builds before firing; move out from under the charged gun before damage begins after 0.95 seconds. The red beam grows downward from its gun; the boss holds position while firing, then resumes movement smoothly. Full beam art is held during the original 0.95–1.35 second damage window, followed by a harmless fade. Below half health it attacks faster and uses both side guns. Destroying it awards 5,000 bonus points plus 500 per remaining hull point. Local best score and mute preference persist between sessions.
+The Warden has 10,666.67 HP (two thirds of its previous 16,000). It flies down from above the screen for about 2.9 seconds, then begins its combat cycle. Existing enemies and shots stay in play during arrival. The Warden alternates aimed spreads with charged lasers. A bright red muzzle glow builds before firing; move out from under the charged gun before damage begins after 0.95 seconds. The red beam grows downward from its gun; the boss holds position while firing, then resumes movement smoothly. Full beam art is held during the original 0.95–1.35 second damage window, followed by a harmless fade. Below half health it attacks faster and uses both side guns. Destroying it awards 5,000 bonus points plus 500 per remaining hull point. Local best score and mute preference persist between sessions.
 
 ## Feedback needed
 
@@ -51,3 +51,7 @@ Enemy laser warnings are compact additive glows at the gun tips. Brightness and 
 Blue engine exhaust.png is attached behind the player with the orientation corrected by playtest; Red engine exhaust.png is attached behind enemies and cleaned up with them. The supplied Animation.gif and Animation2.gif are preserved as visual references under SourceAssets/Reference.
 
 See SPRITE_ASSETS.md for the searched art and remaining alternatives. During the next playtest, check the boss charge animation, weapon identification and any remaining square backgrounds.
+
+## Salvage bombs
+
+Press B during play to spend one banked bomb. It destroys ordinary enemies with their destruction effects and drops, clears hostile projectiles and laser attacks, and deals 5% of maximum health to the Warden (about 533.33 damage). Existing salvage and player projectiles remain. Bombs can be banked, cannot be spent while paused or on results, and reset on replay. The HUD shows bomb count and progress toward the next eight-part charge. Review whether excess salvage now feels useful and whether one hull HP plus destructible attachments gives a fair run.

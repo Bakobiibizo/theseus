@@ -120,7 +120,8 @@ void ATheseusGameMode::RestartRun()
     for (auto Entity : Entities) { if (IsValid(Entity)) { Entity->Destroy(); } }
     Entities.Empty();
     if (IsValid(Player)) { Player->Destroy(); }
-    Hull = 3;
+    Hull = 1;
+    BombParts = 0; Bombs = 0; BombFlash = 0;
     Kills = 0;
     RunTime = 0;
     Sector = 1;
@@ -244,6 +245,7 @@ void ATheseusGameMode::Tick(float DeltaSeconds)
     {
         if ((bTitle || bGameOver) && PC->WasInputKeyJustPressed(EKeys::Enter)) { RestartRun(); }
         if ((bGameOver || bPaused) && PC->WasInputKeyJustPressed(EKeys::R)) { RestartRun(); }
+        if (PC->WasInputKeyJustPressed(EKeys::B)) { UseBomb(); }
         if (PC->WasInputKeyJustPressed(EKeys::M))
         {
             bMuted = !bMuted;
@@ -254,6 +256,7 @@ void ATheseusGameMode::Tick(float DeltaSeconds)
         if ((bTitle || bGameOver || bPaused) && PC->WasInputKeyJustPressed(EKeys::Q) && GetWorld()->WorldType != EWorldType::PIE)
         { PC->ConsoleCommand(TEXT("quit")); }
     }
+    if (!bPaused) { BombFlash = FMath::Max(0.f, BombFlash - DeltaSeconds); }
     if (!IsPlaying())
     {
         // Let destruction finish on result screens; a pause still freezes effects.
@@ -355,7 +358,7 @@ void ATheseusGameMode::Tick(float DeltaSeconds)
                     if (Hit != NoPlayerHit) { DamagePlayer(Hit, ETheseusWeapon::Laser); }
                 }
             }
-            const bool TransientBeam = Entity->Kind == ETheseusEntity::LaserBeam || Entity->Kind == ETheseusEntity::Telegraph;
+            const bool TransientBeam = Entity->Kind == ETheseusEntity::LaserBeam || Entity->Kind == ETheseusEntity::Telegraph || Entity->bEntering || Entity->GetAttachParentActor() != nullptr;
             if (Entity->Age > Entity->Lifetime || (!TransientBeam && (FMath::Abs(Position.Y) > 380 || FMath::Abs(Position.X) > 680)))
             { if (IsValid(Entity->Exhaust)) { Entity->Exhaust->Destroy(); } Entity->Destroy(); continue; }
             if (Entity->Kind == ETheseusEntity::PlayerShot)

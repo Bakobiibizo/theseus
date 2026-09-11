@@ -59,27 +59,24 @@ void ATheseusGameMode::AdvanceRun(float DeltaSeconds)
     if (NextSector != Sector)
     {
         Sector = NextSector;
-        Hull = FMath::Min(3, Hull + 1);
         Invulnerability = 2.f;
 
-        Toast = FString::Printf(TEXT("SECTOR %d / HULL REINFORCED"), Sector);
+        Toast = FString::Printf(TEXT("SECTOR %d"), Sector);
         ToastTime = 4.f;
     }
     if (!bBossSpawned && RunTime >= 4 * FMath::Max(15.f, SectorDuration))
     {
         bBossSpawned = true;
-        for (auto Entity : Entities)
-        { if (IsValid(Entity) && (Entity->Kind == ETheseusEntity::Enemy || Entity->Kind == ETheseusEntity::EnemyShot)) { Entity->Destroy(); } }
-        Boss = SpawnEnemy(ETheseusEnemy::Boss, FVector(0, 120, 5));
+        Boss = SpawnEnemy(ETheseusEnemy::Boss, FVector(0, 465, 5));
+        Boss->bEntering = true;
         Boss->Health = BossMaxHealth; Boss->Radius = 65;
         Boss->Velocity = FVector::ZeroVector; Boss->Lifetime = 3600;
         Boss->PlayAnimation(BossAnimation, 36, 0, FVector2D(170, 170), false, 6);
         AddEnemyExhaust(Boss);
         Boss->FireCountdown = 3.f;
-        Hull = FMath::Min(3, Hull + 1);
         Invulnerability = 3.f;
 
-        Toast = TEXT("THE WARDEN / CLEAR THE WARNING LANES"); ToastTime = 5.f;
+        Toast = TEXT("THE WARDEN / WATCH THE GLOWING GUNS"); ToastTime = 5.f;
         SpawnCountdown = 6.f;
     }
     if (SpawnCountdown <= 0)
@@ -94,6 +91,15 @@ void ATheseusGameMode::AdvanceRun(float DeltaSeconds)
 
 void ATheseusGameMode::UpdateBoss(ATheseusEntity* Enemy, float DeltaSeconds)
 {
+    if (Enemy->bEntering)
+    {
+        FVector Position = Enemy->GetActorLocation();
+        Position.Y = FMath::FInterpConstantTo(Position.Y, 120.f, DeltaSeconds, 120.f);
+        Enemy->SetActorLocation(Position);
+        Enemy->SetAnimationFrame(int32(Enemy->Age * 10.f) % 12);
+        Enemy->bEntering = Position.Y > 120.f;
+        return;
+    }
     if (Enemy->Age >= Enemy->AttackLockUntil)
     {
         const float X = FMath::FInterpConstantTo(Enemy->GetActorLocation().X, FMath::Sin(Enemy->Age * .45f) * 270, DeltaSeconds, 100.f);

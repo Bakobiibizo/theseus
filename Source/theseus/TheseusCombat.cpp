@@ -182,6 +182,17 @@ void ATheseusGameMode::Fire()
 void ATheseusGameMode::CollectPart(ETheseusWeapon Kind)
 {
     const int32 PreviousCount = Loadout.Count();
+    bool CanUpgrade = false;
+    for (int32 Slot = 0; Slot < FTheseusLoadout::SlotCount; ++Slot)
+    { CanUpgrade |= FTheseusLoadout::Priority(Kind) > FTheseusLoadout::Priority(Loadout.Types[Slot]); }
+    if (PreviousCount == FTheseusLoadout::SlotCount && !CanUpgrade)
+    {
+        if (++BombParts == 8) { BombParts = 0; ++Bombs; Toast = TEXT("BOMB READY / PRESS B"); }
+        else { Toast = FString::Printf(TEXT("SALVAGE TO BOMB / %d OF 8"), BombParts); }
+        ToastTime = 2.5f;
+        if (!bMuted && PickupSound) { UGameplayStatics::PlaySound2D(this, PickupSound, .4f); }
+        return;
+    }
     const bool Installed = Loadout.Collect(Kind);
     Player->RefreshWeapons();
     if (Installed) { PlayerEffect(UpgradeAnimation, 12, 20, 66); }
@@ -189,4 +200,24 @@ void ATheseusGameMode::CollectPart(ETheseusWeapon Kind)
     Toast = FString::Printf(TEXT("%s %s"), Name, Installed ? (PreviousCount == 4 ? TEXT("UPGRADE INSTALLED") : TEXT("ASSEMBLED")) : Loadout.Count() == 4 ? TEXT("PART STORED / SLOTS FULL") : TEXT("PART RECOVERED"));
     ToastTime = 2.5f;
     if (!bMuted && PickupSound) { UGameplayStatics::PlaySound2D(this, PickupSound, .4f); }
+}
+
+void ATheseusGameMode::UseBomb()
+{
+    if (!IsPlaying() || Bombs <= 0) { return; }
+    --Bombs; BombFlash = .35f;
+    const auto Targets = Entities;
+    // Clear hostile fire first; salvage and the player's own shots remain.
+    for (auto Entity : Targets)
+    {
+        if (IsValid(Entity) && (Entity->Kind == ETheseusEntity::EnemyShot || Entity->Kind == ETheseusEntity::Telegraph)) { Entity->Destroy(); }
+    }
+    for (auto Entity : Targets)
+    {
+        if (!IsValid(Entity) || Entity->IsActorBeingDestroyed() || Entity->Kind != ETheseusEntity::Enemy) { continue; }
+        if (Entity->EnemyRole != ETheseusEnemy::Boss) { HitEnemy(Entity, Entity->Health, ETheseusWeapon::Missile); }
+    }
+    if (IsValid(Boss) && !Boss->IsActorBeingDestroyed()) { HitEnemy(Boss, BossMaxHealth * .05f, ETheseusWeapon::Missile); }
+    Toast = TEXT("SALVAGE BOMB / FIELD CLEARED"); ToastTime = 2.f;
+    if (!bMuted && MissileSound) { UGameplayStatics::PlaySound2D(this, MissileSound, .5f); }
 }
