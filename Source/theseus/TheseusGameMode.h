@@ -31,7 +31,8 @@ public:
     void CollectPart(ETheseusWeapon Kind = ETheseusWeapon::Blaster);
     void FireWeapon(ETheseusWeapon Kind, FVector Origin);
     void HitEnemy(ATheseusEntity* Enemy, float Damage);
-    ATheseusEntity* SpawnEnemy(ETheseusEnemy EnemyType, FVector Position);
+    ATheseusEntity* SpawnEnemy(ETheseusEnemy EnemyType, FVector Position, int32 Mounts = 1, ETheseusPattern Pattern = ETheseusPattern::Aimed);
+    void FireEnemyWeapons(ATheseusEntity* Enemy);
     ATheseusEntity* SpawnPart(ETheseusWeapon Kind, FVector Position);
     UTexture2D* PartTextureFor(ETheseusWeapon Kind) const;
     static FLinearColor WeaponColor(ETheseusWeapon Kind);
@@ -59,6 +60,13 @@ public:
     UPROPERTY() TObjectPtr<UTexture2D> BackgroundTexture;
     UPROPERTY() TObjectPtr<UTexture2D> ExplosionTexture;
     UPROPERTY() TObjectPtr<UTexture2D> ExhaustTexture;
+    UPROPERTY() TObjectPtr<UTexture2D> ExhaustAnimation;
+    UPROPERTY() TObjectPtr<UTexture2D> ImpactAnimation;
+    UPROPERTY() TObjectPtr<UTexture2D> DestructionAnimation;
+    UPROPERTY() TObjectPtr<UTexture2D> LaserAnimation;
+    UPROPERTY() TObjectPtr<UTexture2D> MissileAnimation;
+    UPROPERTY() TObjectPtr<UTexture2D> EnemyShotAnimation;
+    UPROPERTY() TObjectPtr<UTexture2D> BossLaserAnimation;
     UPROPERTY() TObjectPtr<USoundWave> LaserSound;
     UPROPERTY() TObjectPtr<USoundWave> MissileSound;
     UPROPERTY() TObjectPtr<USoundWave> FireSound;
@@ -83,7 +91,8 @@ public:
     int32 Sector = 1;
     int32 Score = 0;
     int32 BestScore = 0;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Theseus|Run", meta=(ClampMin="15")) float SectorDuration = 65.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Theseus|Run", meta=(ClampMin="15")) float SectorDuration = 32.5f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Theseus|Run", meta=(ClampMin="1", ClampMax="4")) int32 MaxEnemyMounts = 1;
     UPROPERTY() TObjectPtr<ATheseusEntity> Boss;
     static constexpr float BossMaxHealth = 16000.f;
 

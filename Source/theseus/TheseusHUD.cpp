@@ -67,6 +67,7 @@ void ATheseusHUD::DrawHUD()
             Text(TEXT("Cross four sectors. Defeat the Warden."), 410, 324, White, .9f);
             Text(TEXT("Two matching parts build a weapon. Hits tear it away."), 410, 356, Muted, .85f);
             Text(TEXT("BLASTER: rapid   LASER: piercing   MISSILE: homing"), 410, 390, Muted, .8f);
+            Text(TEXT("FULL SLOTS UPGRADE: LASER > MISSILE > BLASTER"), 410, 417, Mint, .75f);
             Text(TEXT("ENTER  /  LAUNCH"), 410, 449, White, 1.4f);
         }
         else if (Mode->bPaused)

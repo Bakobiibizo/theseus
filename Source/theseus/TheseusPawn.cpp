@@ -87,16 +87,7 @@ void ATheseusPawn::Tick(float DeltaSeconds)
         (PC->IsInputKeyDown(EKeys::D) || PC->IsInputKeyDown(EKeys::Right) ? 1.f : 0.f) - (PC->IsInputKeyDown(EKeys::A) || PC->IsInputKeyDown(EKeys::Left) ? 1.f : 0.f),
         (PC->IsInputKeyDown(EKeys::W) || PC->IsInputKeyDown(EKeys::Up) ? 1.f : 0.f) - (PC->IsInputKeyDown(EKeys::S) || PC->IsInputKeyDown(EKeys::Down) ? 1.f : 0.f), 0);
     MoveInArena(FVector2D(Direction.X, Direction.Y), DeltaSeconds);
-    // Use the recovered original exhaust frame for a short, moving trail.
-    ExhaustCountdown -= DeltaSeconds;
-    if (ExhaustCountdown <= 0 && Mode->ExhaustTexture)
-    {
-        auto* Exhaust = Mode->SpawnEntity(ETheseusEntity::Effect, GetActorLocation() + FVector(0, -27, -1));
-        Exhaust->SetVisual(Mode->ExhaustTexture, 16, FLinearColor::White);
-        Exhaust->Velocity = FVector(0, -100, 0);
-        Exhaust->Lifetime = .18f;
-        ExhaustCountdown = .07f;
-    }
+    UpdateExhaust();
     if (PC->IsInputKeyDown(EKeys::SpaceBar) || PC->IsInputKeyDown(EKeys::LeftMouseButton)) { Mode->Fire(); }
     const bool bVisible = Mode->Invulnerability <= 0.f || FMath::Fmod(Mode->Invulnerability, .16f) < .08f;
     Ship->SetVisibility(bVisible);
@@ -110,4 +101,24 @@ void ATheseusPawn::MoveInArena(FVector2D Input, float DeltaSeconds)
     Position.X = FMath::Clamp(Position.X, -550.f, 550.f);
     Position.Y = FMath::Clamp(Position.Y, -275.f, 235.f);
     SetActorLocation(Position);
+}
+
+void ATheseusPawn::UpdateExhaust()
+{
+    auto* Mode = GetWorld()->GetAuthGameMode<ATheseusGameMode>();
+    if (!Mode || !Mode->ExhaustAnimation) { return; }
+    if (!IsValid(Exhaust) || Exhaust->IsActorBeingDestroyed())
+    {
+        Exhaust = Mode->SpawnEntity(ETheseusEntity::Effect, GetActorLocation());
+        Exhaust->PlayAnimation(Mode->ExhaustAnimation, 10, 20, FVector2D(18, 18), true);
+        Exhaust->SetActorRotation(FRotator::ZeroRotator);
+        Exhaust->Velocity = FVector::ZeroVector;
+        Exhaust->Lifetime = 3600.f;
+    }
+    Exhaust->SetActorLocation(GetActorLocation() + FVector(0, -29, -1));
+}
+
+void ATheseusPawn::StopExhaust()
+{
+    if (IsValid(Exhaust)) { Exhaust->Destroy(); }
 }

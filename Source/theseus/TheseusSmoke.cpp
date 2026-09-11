@@ -23,6 +23,18 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
     {
         CheckSmoke(PlayerTexture && EnemyTexture && PartTexture && ShotTexture && FireSound && HitSound && PickupSound && Music, TEXT("Imported assets load"));
         CheckSmoke(IsValid(Player) && Player->GetController(), TEXT("Player spawned and possessed"));
+        CheckSmoke(FMath::IsNearlyEqual(SectorDuration, 32.5f), TEXT("Four shortened sectors reach boss at 130 seconds"));
+        CheckSmoke(ExhaustAnimation && ImpactAnimation && DestructionAnimation && LaserAnimation && MissileAnimation && EnemyShotAnimation && BossLaserAnimation, TEXT("Original effect and authored red laser animation atlases load"));
+        auto* Animated = SpawnEntity(ETheseusEntity::Effect, FVector(200, 0, 5));
+        Animated->PlayAnimation(ImpactAnimation, 11, 22, FVector2D(38, 38));
+        Animated->UpdateAnimation(.1f);
+        CheckSmoke(Animated->AnimationMaterial && Animated->AnimationFrame == 2, TEXT("Effect advances through original animation frames"));
+        Animated->UpdateAnimation(1.f);
+        CheckSmoke(Animated->AnimationFrame == 10, TEXT("One-shot animation holds its final frame"));
+        Animated->PlayAnimation(ExhaustAnimation, 10, 20, FVector2D(18, 18), true);
+        Animated->UpdateAnimation(.55f);
+        CheckSmoke(Animated->AnimationFrame == 1, TEXT("Exhaust animation loops its frames"));
+        Animated->Destroy();
         const FVector Start = Player->GetActorLocation();
         Player->MoveInArena(FVector2D(1, 1), .1f);
         CheckSmoke(FMath::IsNearlyEqual(FVector::Dist2D(Start, Player->GetActorLocation()), Player->MoveSpeed * .1f, .01f), TEXT("Diagonal movement is normalized"));
@@ -121,6 +133,23 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
     {
         CheckSmoke(Loadout.MissileParts == 1, TEXT("Typed pickup collision preserves missile family"));
         RestartRun();
+        auto* Blue = SpawnEnemy(ETheseusEnemy::Hunter, FVector(-300, 200, 5));
+        FireEnemyWeapons(Blue);
+        CheckSmoke(Entities.ContainsByPredicate([this](const auto& Entity) { return Entity->Kind == ETheseusEntity::Telegraph && Entity->Weapon == ETheseusWeapon::Laser && Entity->BeamAnimation == LaserAnimation; }), TEXT("Blue enemy fires a warned animated laser"));
+        auto* Red = SpawnEnemy(ETheseusEnemy::Bomber, FVector(300, 200, 5));
+        FireEnemyWeapons(Red);
+        CheckSmoke(Entities.ContainsByPredicate([](const auto& Entity) { return Entity->Kind == ETheseusEntity::EnemyShot && Entity->Weapon == ETheseusWeapon::Missile && Entity->AnimationMaterial; }), TEXT("Red enemy fires animated missiles instead of blasters"));
+        auto* Grey = SpawnEnemy(ETheseusEnemy::Scout, FVector(0, 200, 5), 1, ETheseusPattern::Fan);
+        FireEnemyWeapons(Grey);
+        int32 BlasterShots = 0;
+        for (auto Entity : Entities) { if (Entity->Kind == ETheseusEntity::EnemyShot && Entity->Weapon == ETheseusWeapon::Blaster) { ++BlasterShots; } }
+        CheckSmoke(BlasterShots == 3, TEXT("Grey fan variant fires three blaster shots"));
+        auto* Heavy = SpawnEnemy(ETheseusEnemy::Hunter, FVector(0, 200, 5), 4);
+        FireEnemyWeapons(Heavy);
+        int32 LaserLanes = 0;
+        for (auto Entity : Entities) { if (Entity->Kind == ETheseusEntity::Telegraph && Entity->Weapon == ETheseusWeapon::Laser) { ++LaserLanes; } }
+        CheckSmoke(LaserLanes == 5 && MaxEnemyMounts == 1, TEXT("Four laser mounts are supported but opt-in for regular waves"));
+        RestartRun();
         Hull = 1;
         AdvanceRun(SectorDuration + .1f);
         CheckSmoke(Sector == 2 && Hull == 2, TEXT("Sector advances and restores one hull point"));
@@ -170,6 +199,7 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
         CheckSmoke(Hull == 2, TEXT("Active boss beam damages player once during immunity window"));
         RestartRun();
         // A stable rendered scene is left briefly for screenshot verification.
+        Player->UpdateExhaust();
         CollectPart(); CollectPart(); CollectPart(); CollectPart();
         SpawnEntity(ETheseusEntity::Enemy, FVector(-180, 170, 5))->Velocity = FVector::ZeroVector;
         SpawnEntity(ETheseusEntity::Enemy, FVector(180, 100, 5))->Velocity = FVector::ZeroVector;
@@ -206,8 +236,12 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
         Boss->FireCountdown = 0; UpdateBoss(Boss, .01f);
         SmokeTime = 0; SmokeStage = 12;
     }
-    else if (SmokeStage == 12 && SmokeTime > .3f)
+    else if (SmokeStage == 12 && SmokeTime > 1.04f)
     {
+        CheckSmoke(Entities.ContainsByPredicate([this](const auto& Entity) {
+            return Entity->Kind == ETheseusEntity::Telegraph && Entity->BeamAnimation == BossLaserAnimation &&
+                Entity->AnimationFrame == 8 && Entity->GetActorLocation().Y + Entity->BeamLength * .5f <= Boss->GetActorLocation().Y - 74.f;
+        }), TEXT("Boss red beam stays fully visible during damage and starts below its gun"));
         FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("Automation/Boss.png"), false, false);
         SmokeTime = 0; SmokeStage = 13;
     }
@@ -224,6 +258,38 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
     else if (SmokeStage == 15 && SmokeTime > .6f)
     {
         UGameplayStatics::DeleteGameInSlot(TEXT("TheseusAutomation"), 0);
+        RestartRun();
+        Player->UpdateExhaust();
+        auto* Impact = SpawnEntity(ETheseusEntity::Effect, FVector(-260, 0, 5));
+        Impact->PlayAnimation(ImpactAnimation, 11, 11, FVector2D(64, 64), true);
+        Impact->Lifetime = 5; Impact->Velocity = FVector::ZeroVector;
+        auto* Burst = SpawnEntity(ETheseusEntity::Effect, FVector(120, 0, 5));
+        Burst->PlayAnimation(DestructionAnimation, 8, 8, FVector2D(80, 80), true);
+        Burst->Lifetime = 5; Burst->Velocity = FVector::ZeroVector;
+        auto* Laser = SpawnEntity(ETheseusEntity::Effect, FVector(-90, 0, 5));
+        Laser->PlayAnimation(LaserAnimation, 11, 11, FVector2D(32, 180), true);
+        Laser->Lifetime = 5; Laser->Velocity = FVector::ZeroVector;
+        auto* Missile = SpawnEntity(ETheseusEntity::Effect, FVector(280, 0, 5));
+        Missile->PlayAnimation(MissileAnimation, 9, 9, FVector2D(40, 40), true);
+        Missile->Lifetime = 5; Missile->Velocity = FVector::ZeroVector;
+        auto* RedLaser = SpawnEntity(ETheseusEntity::Effect, FVector(-410, 0, 5));
+        RedLaser->PlayAnimation(BossLaserAnimation, 11, 11, FVector2D(32, 180), true);
+        RedLaser->SetActorRotation(FRotator(0, 180, 0));
+        RedLaser->Lifetime = 5; RedLaser->Velocity = FVector::ZeroVector;
+        SmokeTime = 0; SmokeStage = 18;
+    }
+    else if (SmokeStage == 18 && SmokeTime > .2f)
+    {
+        FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("Automation/EffectsA.png"), false, false);
+        SmokeStage = 19;
+    }
+    else if (SmokeStage == 19 && SmokeTime > .6f)
+    {
+        FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("Automation/EffectsB.png"), false, false);
+        SmokeStage = 20;
+    }
+    else if (SmokeStage == 20 && SmokeTime > 1.f)
+    {
         FinishSmoke();
     }
     if (SmokeStage < 5 && SmokeTime > 20) { CheckSmoke(false, TEXT("Gameplay smoke timed out")); FinishSmoke(); }

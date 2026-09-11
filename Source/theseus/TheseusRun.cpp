@@ -37,6 +37,7 @@ void ATheseusGameMode::EndRun(bool Victory)
     bGameOver = true;
     bVictory = Victory;
     bPaused = false;
+    if (IsValid(Player)) { Player->StopExhaust(); }
     if (Victory) { Score += 5000 + Hull * 500; }
     BestScore = FMath::Max(BestScore, Score);
     SaveProgress();
@@ -81,14 +82,20 @@ void ATheseusGameMode::AdvanceRun(float DeltaSeconds)
     if (SpawnCountdown <= 0)
     {
         const int32 EnemyType = Sector == 1 ? (Random.FRand() < .25f ? 1 : 0) : Random.RandRange(0, 2);
-        SpawnEnemy(static_cast<ETheseusEnemy>(EnemyType), FVector(Random.FRandRange(-470, 470), 290, 5));
+        const auto Pattern = EnemyType == 0 && Sector > 1 ? static_cast<ETheseusPattern>(Random.RandRange(0, 2)) : ETheseusPattern::Aimed;
+        const int32 Mounts = Sector >= 4 && MaxEnemyMounts >= 4 ? 4 : Sector >= 3 && MaxEnemyMounts >= 2 ? 2 : 1;
+        SpawnEnemy(static_cast<ETheseusEnemy>(EnemyType), FVector(Random.FRandRange(-470, 470), 290, 5), Mounts, Pattern);
         SpawnCountdown = bBossSpawned ? 6.f : FMath::Max(.7f, SpawnInterval - (Sector - 1) * .4f);
     }
 }
 
 void ATheseusGameMode::UpdateBoss(ATheseusEntity* Enemy, float DeltaSeconds)
 {
-    Enemy->SetActorLocation(FVector(FMath::Sin(Enemy->Age * .45f) * 270, 120, 5));
+    if (Enemy->Age >= Enemy->AttackLockUntil)
+    {
+        const float X = FMath::FInterpConstantTo(Enemy->GetActorLocation().X, FMath::Sin(Enemy->Age * .45f) * 270, DeltaSeconds, 100.f);
+        Enemy->SetActorLocation(FVector(X, 120, 5));
+    }
     Enemy->FireCountdown -= DeltaSeconds;
     if (Enemy->FireCountdown > 0) { return; }
     const bool Enraged = Enemy->Health < BossMaxHealth * .5f;
@@ -101,10 +108,18 @@ void ATheseusGameMode::UpdateBoss(ATheseusEntity* Enemy, float DeltaSeconds)
     }
     for (int32 Lane = 0; Lane < (Enraged ? 2 : 1); ++Lane)
     {
-        const float X = Lane == 0 ? Player->GetActorLocation().X : FMath::Clamp(Player->GetActorLocation().X + 150.f, -530.f, 530.f);
-        auto* Warning = SpawnEntity(ETheseusEntity::Telegraph, FVector(X, 0, -5));
-        Warning->Lifetime = 1.35f;
-        Warning->SetBeam(38, 620, FLinearColor(.1f, .012f, .008f));
+        const float X = Origin.X + (Enraged ? (Lane == 0 ? -54.f : 54.f) : 0.f);
+        const float Length = Origin.Y + 310.f;
+        auto* Warning = SpawnEntity(ETheseusEntity::Telegraph, FVector(X, Origin.Y - Length * .5f, -5));
+        Warning->BeamLength = Length;
+        Warning->Lifetime = 1.45f;
+        Warning->BeamAnimation = BossLaserAnimation;
+        Warning->BeamAnimationYaw = 180.f;
+        Warning->BeamDelay = .7f;
+        Warning->BeamAnimationRate = 32.f;
+        Warning->BeamHoldFrame = 8;
+        Warning->SetBeam(38, Length, FLinearColor(.1f, .012f, .008f));
     }
+    Enemy->AttackLockUntil = Enemy->Age + 1.45f;
     Enemy->FireCountdown = Enraged ? 2.2f : 3.2f;
 }

@@ -6,6 +6,52 @@
 #include "Materials/MaterialInterface.h"
 #include "UObject/ConstructorHelpers.h"
 
+void ATheseusEntity::PlayAnimation(UTexture2D* Texture, int32 Frames, float FramesPerSecond, FVector2D Size, bool Loop)
+{
+    auto* Material = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Theseus/Art/M_AnimatedSprite.M_AnimatedSprite"));
+    AnimationMaterial = UMaterialInstanceDynamic::Create(Material, this);
+    AnimationFrames = FMath::Max(1, Frames); AnimationRate = FramesPerSecond;
+    AnimationTime = 0; AnimationFrame = 0; bAnimationLoop = Loop;
+    const bool SpacedBlasterAtlas = Texture && Texture->GetName() == TEXT("T_Shot");
+    AnimationStride = SpacedBlasterAtlas ? 6.f / 34.f : 1.f / AnimationFrames;
+    if (AnimationMaterial)
+    {
+        AnimationMaterial->SetTextureParameterValue(TEXT("Sprite"), Texture);
+        AnimationMaterial->SetScalarParameterValue(TEXT("USpan"), SpacedBlasterAtlas ? 4.f / 34.f : 1.f / AnimationFrames);
+        AnimationMaterial->SetScalarParameterValue(TEXT("UOffset"), 0);
+        Visual->SetMaterial(0, AnimationMaterial);
+    }
+    Visual->SetWorldScale3D(FVector(Size.X / 100.f, Size.Y / 100.f, 1));
+}
+
+void ATheseusEntity::UpdateAnimation(float DeltaSeconds)
+{
+    if (!AnimationMaterial) { return; }
+    AnimationTime += FMath::Max(0.f, DeltaSeconds);
+    const int32 Frame = FMath::FloorToInt(AnimationTime * AnimationRate);
+    AnimationFrame = bAnimationLoop ? Frame % AnimationFrames : FMath::Min(Frame, AnimationFrames - 1);
+    AnimationMaterial->SetScalarParameterValue(TEXT("UOffset"), AnimationFrame * AnimationStride);
+}
+
+void ATheseusEntity::SetAnimationFrame(int32 Frame)
+{
+    AnimationFrame = FMath::Clamp(Frame, 0, AnimationFrames - 1);
+    if (AnimationMaterial) { AnimationMaterial->SetScalarParameterValue(TEXT("UOffset"), AnimationFrame * AnimationStride); }
+}
+
+void ATheseusEntity::KeepBeamGuide()
+{
+    auto* Guide = NewObject<UStaticMeshComponent>(this);
+    AddInstanceComponent(Guide);
+    Guide->SetupAttachment(Visual);
+    Guide->SetStaticMesh(Visual->GetStaticMesh());
+    Guide->SetMaterial(0, Visual->GetMaterial(0));
+    Guide->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Guide->SetCastShadow(false);
+    Guide->SetRelativeLocation(FVector(0, 0, -1));
+    Guide->RegisterComponent();
+}
+
 void ATheseusEntity::SetBeam(float Width, float Length, FLinearColor Tint)
 {
     auto* Material = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Theseus/Art/M_Glow.M_Glow"));

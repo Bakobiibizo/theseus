@@ -3,6 +3,7 @@
 
 enum class ETheseusWeapon : uint8 { Blaster, Laser, Missile };
 enum class ETheseusEnemy : uint8 { Scout, Hunter, Bomber, Boss };
+enum class ETheseusPattern : uint8 { Aimed, Fan, Alternating };
 
 // Small, engine-independent rules shared by gameplay and automation tests.
 struct FTheseusLoadout
@@ -13,6 +14,8 @@ struct FTheseusLoadout
     int32 MissileParts = 0;
     bool Slots[SlotCount] = {false, false, false, false};
     ETheseusWeapon Types[SlotCount] = {};
+    static int32 Priority(ETheseusWeapon Kind)
+    { return Kind == ETheseusWeapon::Laser ? 2 : Kind == ETheseusWeapon::Missile ? 1 : 0; }
 
     int32& PartsFor(ETheseusWeapon Kind)
     {
@@ -44,6 +47,13 @@ struct FTheseusLoadout
         {
             if (!Slots[Index]) { Slots[Index] = true; Types[Index] = Kind; Reserve -= 2; return true; }
         }
+        int32 Replace = INDEX_NONE;
+        for (int32 Index = 0; Index < SlotCount; ++Index)
+        {
+            if (Priority(Types[Index]) < Priority(Kind) &&
+                (Replace == INDEX_NONE || Priority(Types[Index]) < Priority(Types[Replace]))) { Replace = Index; }
+        }
+        if (Replace != INDEX_NONE) { Types[Replace] = Kind; Reserve -= 2; return true; }
         return false;
     }
 

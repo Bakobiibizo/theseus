@@ -1,4 +1,16 @@
-# First playable validation
+# Theseus validation
+
+## Pacing, upgrades and animated weapon families — 2026-09-11
+
+Human feedback: the four sectors were too long, the late run was already difficult, the boss was not cleared, and taking damage to free weapon slots was frustrating. Enemy attacks also needed to match the weapons they drop. This iteration halves sectors to 32.5 seconds, replaces lower-tier full-slot weapons with matching higher-tier pairs (laser > missile > blaster), restores frame playback and attaches correctly oriented exhaust to the ship. Enemy blue ships fire warned lasers; red ships fire briefly guided missiles; grey ships retain aimed/fan/alternating blaster patterns. Native one/two/four-mount support is available, with regular waves still capped at one by default.
+
+The supplied red-down laser atlas drives the boss beam. Its warning delay and 38-unit lane width remain; damage stays within 0.95–1.35 seconds. Frame 8 stays visible during damage, followed by harmless fading frames. The beam begins below the gun and points downward. The boss holds its firing position and resumes movement smoothly. Its health and attack cadence remain unchanged. These weapon-family changes require another human fairness review; automated tests do not certify identical subjective difficulty.
+
+Verified final build: one rules test passed, with priority/no-downgrade/part-consumption regressions; all 43 runtime checks passed in both editor and packaged Windows execution. Runtime assertions cover 130-second boss arrival, atlas loading, looping and one-shot frames, correct enemy weapon families, opt-in four mounts, and the fully visible boss beam during its active window. The existing loss/no-free-repair, collision, save/load and replay checks remain.
+
+Fresh gameplay, title, boss, victory and two effect-frame captures were produced. Editor and packaged effect comparison each found 3,706 changed warm explosion pixels, excluding scrolling stars. Gameplay sprite visibility measured 1,017 player, 967 left-enemy and 895 right-enemy pixels. Packaged boss and effect captures were inspected. All 27 source asset hashes match. The original atlases are unchanged; UVs select their frames, including the blaster atlas's two-pixel gaps.
+
+Evidence: `Saved/Logs/pace-build.log`, `pace-import.log`, `pace-editor-test.log`, `pace-package.log`, `pace-packaged-test.log`; `Saved/Automation/smoke.json`, `EffectsA.png`, `EffectsB.png`, `Boss.png`; equivalent packaged captures under `Builds/Windows/theseus/Saved/Automation`. Shader animation and the corrected exhaust direction were checked in rendered output. Shield/pickup effects and distinct heavier enemy hull artwork remain later presentation work. See `Docs/ARCADE_PLAYTEST.md` for the current behavior and playtest criteria.
 
 ## Playtest and weapon-loss fix — 2026-09-11
 

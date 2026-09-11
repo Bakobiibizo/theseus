@@ -2,6 +2,8 @@
 
 ## Approved direction
 
+Latest playtest update: halve the four sectors to 32.5 seconds each, retain the current difficulty ceiling, upgrade full slots by laser > missile > blaster, animate the original effects, and make enemy attacks match salvaged weapon families. One/two/four mount support prepares future enemy variants; normal waves keep one mount pending balance review. This supersedes the original duration target below.
+
 A compact 5–8 minute arcade run ending in a boss battle. Preserve the original pixel art, sound and ship-rebuilding identity. A complete playable game is the objective; store publication and monetization are separate decisions.
 
 ## Finish line

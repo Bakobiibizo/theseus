@@ -40,6 +40,13 @@ external = [
     ('Background/Scene/SpacePlanetBG.png', 'T_PlanetBackground'),
     ('Particles/Missle Hit6.png', 'T_Explosion'),
     ('Particles/Red engine exhaussinglet4.png', 'T_Exhaust'),
+    ('Particles/Red engine exhaust.png', 'T_ExhaustAnimation'),
+    ('Particles/Missle Hit.png', 'T_ImpactAnimation'),
+    ('Particles/Destroy Ship.png', 'T_DestructionAnimation'),
+    ('Particles/lazer.png', 'T_LaserAnimation'),
+    ('Particles/Missle.png', 'T_MissileAnimation'),
+    ('Particles/Red Weaponfire.png', 'T_EnemyShotAnimation'),
+    ('Particles/lazer-red-down/lazer-red-down-sheet.png', 'T_BossLaserAnimation'),
 ]
 for original, name in external:
     destination = root / 'SourceAssets' / 'Art' / (name + '.png')

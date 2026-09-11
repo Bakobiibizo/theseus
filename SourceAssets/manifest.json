@@ -133,6 +133,55 @@
     "sha256": "d176fc67fd879592c836b8a442f95ccefcbf96a1ef468c940258b5ef783b334d"
   },
   {
+    "file": "Art/T_ExhaustAnimation.png",
+    "name": "T_ExhaustAnimation",
+    "destination": "/Game/Theseus/Art",
+    "original": "Local Theseus art/Particles/Red engine exhaust.png",
+    "sha256": "3a43f9ec52f8793ecf9e817af692e96818ec612a4eedf95199bb8b725e057c1f"
+  },
+  {
+    "file": "Art/T_ImpactAnimation.png",
+    "name": "T_ImpactAnimation",
+    "destination": "/Game/Theseus/Art",
+    "original": "Local Theseus art/Particles/Missle Hit.png",
+    "sha256": "a020ed41ac3910e21a7f65c151409cbb5ae2a85d08c6628c503dea8ed9800ddd"
+  },
+  {
+    "file": "Art/T_DestructionAnimation.png",
+    "name": "T_DestructionAnimation",
+    "destination": "/Game/Theseus/Art",
+    "original": "Local Theseus art/Particles/Destroy Ship.png",
+    "sha256": "1424fb7d1b9d1106d68a11cd7695ebe9a6d463adbe557093361aa924ea22b1e0"
+  },
+  {
+    "file": "Art/T_LaserAnimation.png",
+    "name": "T_LaserAnimation",
+    "destination": "/Game/Theseus/Art",
+    "original": "Local Theseus art/Particles/lazer.png",
+    "sha256": "624736cb35c9a76999b9abde4956de3d51f70497b4d15471dd5fac735634819b"
+  },
+  {
+    "file": "Art/T_MissileAnimation.png",
+    "name": "T_MissileAnimation",
+    "destination": "/Game/Theseus/Art",
+    "original": "Local Theseus art/Particles/Missle.png",
+    "sha256": "4b5e9549242fb4055d8c20d8de073d9a8ec4785893c0fdde066afc9481ba16de"
+  },
+  {
+    "file": "Art/T_EnemyShotAnimation.png",
+    "name": "T_EnemyShotAnimation",
+    "destination": "/Game/Theseus/Art",
+    "original": "Local Theseus art/Particles/Red Weaponfire.png",
+    "sha256": "126d42957152a6be35325c49d7be4544a0f4852ae32e718bf8c17668d5b836ec"
+  },
+  {
+    "file": "Art/T_BossLaserAnimation.png",
+    "name": "T_BossLaserAnimation",
+    "destination": "/Game/Theseus/Art",
+    "original": "Local Theseus art/Particles/lazer-red-down/lazer-red-down-sheet.png",
+    "sha256": "0bb5d1c5dbc661b8f23a0cbb1798403cddee7d0d5a71bc7dfc12eeab8d0cd1e3"
+  },
+  {
     "file": "Art/T_Boss.png",
     "name": "T_Boss",
     "destination": "/Game/Theseus/Art",

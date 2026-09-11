@@ -14,9 +14,11 @@ public:
     virtual void Tick(float DeltaSeconds) override;
     void RefreshWeapons();
     void MoveInArena(FVector2D Input, float DeltaSeconds);
+    void UpdateExhaust();
+    void StopExhaust();
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly) TObjectPtr<UStaticMeshComponent> Ship;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Theseus") float MoveSpeed = 360.f;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Weapons;
 private:
-    float ExhaustCountdown = 0.f;
+    UPROPERTY() TObjectPtr<class ATheseusEntity> Exhaust;
 };

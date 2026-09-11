@@ -28,10 +28,12 @@ ATheseusEntity* ATheseusGameMode::SpawnPart(ETheseusWeapon Kind, FVector Positio
     return Part;
 }
 
-ATheseusEntity* ATheseusGameMode::SpawnEnemy(ETheseusEnemy EnemyType, FVector Position)
+ATheseusEntity* ATheseusGameMode::SpawnEnemy(ETheseusEnemy EnemyType, FVector Position, int32 Mounts, ETheseusPattern Pattern)
 {
     auto* Enemy = SpawnEntity(ETheseusEntity::Enemy, Position);
     Enemy->EnemyRole = EnemyType;
+    Enemy->WeaponMounts = Mounts >= 4 ? 4 : Mounts >= 2 ? 2 : 1;
+    Enemy->FirePattern = Pattern;
     if (EnemyType == ETheseusEnemy::Hunter)
     {
         Enemy->Health = 90; Enemy->ScoreValue = 150;
@@ -52,11 +54,16 @@ void ATheseusGameMode::HitEnemy(ATheseusEntity* Enemy, float Damage)
     if (bGameOver || !IsValid(Enemy) || Enemy->IsActorBeingDestroyed()) { return; }
     Enemy->Health -= Damage;
     auto* Impact = SpawnEntity(ETheseusEntity::Effect, Enemy->GetActorLocation());
-    if (ExplosionTexture) { Impact->SetVisual(ExplosionTexture, 38, FLinearColor::White); }
+    Impact->PlayAnimation(ImpactAnimation, 11, 22, FVector2D(38, 38));
+    Impact->Lifetime = .5f;
     Impact->Velocity = FVector::ZeroVector;
     if (Enemy->Health > 0) { return; }
     ++Kills;
     Score += Enemy->ScoreValue;
+    auto* Destruction = SpawnEntity(ETheseusEntity::Effect, Enemy->GetActorLocation());
+    const float Size = Enemy->EnemyRole == ETheseusEnemy::Boss ? 190.f : 75.f;
+    Destruction->PlayAnimation(DestructionAnimation, 8, 16, FVector2D(Size, Size));
+    Destruction->Velocity = FVector::ZeroVector; Destruction->Lifetime = .5f;
     if (Enemy->EnemyRole == ETheseusEnemy::Boss)
     {
         for (int32 Particle = 0; Particle < 35; ++Particle) { SpawnEntity(ETheseusEntity::Effect, Enemy->GetActorLocation()); }
@@ -76,7 +83,9 @@ void ATheseusGameMode::FireWeapon(ETheseusWeapon Kind, FVector Origin)
     if (Kind == ETheseusWeapon::Laser)
     {
         auto* Beam = SpawnEntity(ETheseusEntity::LaserBeam, Origin + FVector(0, 300, 0));
-        Beam->SetBeam(7, 600, WeaponColor(Kind));
+        Beam->PlayAnimation(LaserAnimation, 11, 60, FVector2D(16, 600));
+        Beam->SetActorRotation(FRotator(0, 180, 0));
+        Beam->Lifetime = 11.f / 60.f;
         const auto Targets = Entities;
         for (auto Enemy : Targets)
         {
@@ -93,11 +102,53 @@ void ATheseusGameMode::FireWeapon(ETheseusWeapon Kind, FVector Origin)
         if (Kind == ETheseusWeapon::Missile)
         {
             Shot->Damage = 90; Shot->Lifetime = 3.f; Shot->Velocity.Y = 260;
-            Shot->SetVisual(MissilePartTexture, 20, WeaponColor(Kind));
+            Shot->PlayAnimation(MissileAnimation, 9, 18, FVector2D(20, 20), true);
         }
     }
     USoundWave* Sound = Kind == ETheseusWeapon::Laser ? LaserSound.Get() : Kind == ETheseusWeapon::Missile ? MissileSound.Get() : FireSound.Get();
     if (!bMuted && Sound) { UGameplayStatics::PlaySound2D(this, Sound, Kind == ETheseusWeapon::Blaster ? .08f : .18f); }
+}
+
+void ATheseusGameMode::FireEnemyWeapons(ATheseusEntity* Enemy)
+{
+    const FVector Position = Enemy->GetActorLocation();
+    const auto Family = Enemy->EnemyRole == ETheseusEnemy::Hunter ? ETheseusWeapon::Laser :
+        Enemy->EnemyRole == ETheseusEnemy::Bomber ? ETheseusWeapon::Missile : ETheseusWeapon::Blaster;
+    ++Enemy->AttackNumber;
+    for (int32 Mount = 0; Mount < Enemy->WeaponMounts; ++Mount)
+    {
+        const float X = (Mount - (Enemy->WeaponMounts - 1) * .5f) * 24.f;
+        const FVector Origin = Position + FVector(X, -24, 1);
+        if (Family == ETheseusWeapon::Laser)
+        {
+            // Lock the lane when the warning appears, leaving time to escape.
+            const float Length = FMath::Max(1.f, Origin.Y + 310.f);
+            auto* Beam = SpawnEntity(ETheseusEntity::Telegraph, FVector(Origin.X, Origin.Y - Length * .5f, -5));
+            Beam->Weapon = Family; Beam->BeamWidth = 16; Beam->BeamLength = Length;
+            Beam->BeamDelay = .7f; Beam->BeamDamageDelay = .95f; Beam->Lifetime = 1.25f;
+            Beam->BeamAnimation = LaserAnimation;
+            Beam->SetBeam(16, Length, FLinearColor(.01f, .03f, .12f));
+            continue;
+        }
+        const int32 ShotCount = Family == ETheseusWeapon::Blaster && Enemy->FirePattern == ETheseusPattern::Fan ? 3 : 1;
+        for (int32 Index = 0; Index < ShotCount; ++Index)
+        {
+            auto* Shot = SpawnEntity(ETheseusEntity::EnemyShot, Origin);
+            Shot->Weapon = Family;
+            const float Speed = Family == ETheseusWeapon::Missile ? 160.f : 210.f;
+            const FVector Aim = (Player->GetActorLocation() - Origin).GetSafeNormal2D() * Speed;
+            float Angle = (Index - (ShotCount - 1) * .5f) * 24.f;
+            if (Enemy->FirePattern == ETheseusPattern::Alternating) { Angle += Enemy->AttackNumber % 2 ? -14.f : 14.f; }
+            Shot->Velocity = Aim.RotateAngleAxis(Angle, FVector::UpVector);
+            if (Family == ETheseusWeapon::Missile)
+            {
+                Shot->PlayAnimation(MissileAnimation, 9, 18, FVector2D(20, 20), true);
+                Shot->SetActorRotation(FRotator(0, 180, 0));
+            }
+        }
+    }
+    // More mounts trade firing frequency for volley size; four mounts are opt-in.
+    Enemy->FireCountdown = (Family == ETheseusWeapon::Laser ? 2.8f : Family == ETheseusWeapon::Missile ? 3.f : 2.6f) * Enemy->WeaponMounts;
 }
 
 void ATheseusGameMode::Fire()
@@ -120,10 +171,11 @@ void ATheseusGameMode::Fire()
 
 void ATheseusGameMode::CollectPart(ETheseusWeapon Kind)
 {
+    const int32 PreviousCount = Loadout.Count();
     const bool Installed = Loadout.Collect(Kind);
     Player->RefreshWeapons();
     const TCHAR* Name = Kind == ETheseusWeapon::Laser ? TEXT("LASER") : Kind == ETheseusWeapon::Missile ? TEXT("MISSILE") : TEXT("BLASTER");
-    Toast = FString::Printf(TEXT("%s %s"), Name, Installed ? TEXT("ASSEMBLED") : Loadout.Count() == 4 ? TEXT("PART STORED / SLOTS FULL") : TEXT("PART RECOVERED"));
+    Toast = FString::Printf(TEXT("%s %s"), Name, Installed ? (PreviousCount == 4 ? TEXT("UPGRADE INSTALLED") : TEXT("ASSEMBLED")) : Loadout.Count() == 4 ? TEXT("PART STORED / SLOTS FULL") : TEXT("PART RECOVERED"));
     ToastTime = 2.5f;
     if (!bMuted && PickupSound) { UGameplayStatics::PlaySound2D(this, PickupSound, .4f); }
 }
