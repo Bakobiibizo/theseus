@@ -20,8 +20,21 @@ public:
     virtual void Tick(float DeltaSeconds) override;
     void Fire();
     void RestartRun();
+    void AdvanceRun(float DeltaSeconds);
+    void UpdateBoss(ATheseusEntity* Enemy, float DeltaSeconds);
+    void EndRun(bool Victory);
+    void LoadProgress();
+    void SaveProgress();
+    void TogglePause();
+    bool IsPlaying() const { return !bTitle && !bPaused && !bGameOver; }
     void DamagePlayer();
-    void CollectPart();
+    void CollectPart(ETheseusWeapon Kind = ETheseusWeapon::Blaster);
+    void FireWeapon(ETheseusWeapon Kind, FVector Origin);
+    void HitEnemy(ATheseusEntity* Enemy, float Damage);
+    ATheseusEntity* SpawnEnemy(ETheseusEnemy EnemyType, FVector Position);
+    ATheseusEntity* SpawnPart(ETheseusWeapon Kind, FVector Position);
+    UTexture2D* PartTextureFor(ETheseusWeapon Kind) const;
+    static FLinearColor WeaponColor(ETheseusWeapon Kind);
     ATheseusEntity* SpawnEntity(ETheseusEntity Kind, FVector Position);
     static float WeaponOffset(int32 Index) { const float Offsets[] = {-32.f, 32.f, -57.f, 57.f}; return Offsets[Index]; }
 
@@ -38,10 +51,21 @@ public:
     UPROPERTY() TObjectPtr<UTexture2D> EnemyTexture;
     UPROPERTY() TObjectPtr<UTexture2D> PartTexture;
     UPROPERTY() TObjectPtr<UTexture2D> ShotTexture;
+    UPROPERTY() TObjectPtr<UTexture2D> LaserPartTexture;
+    UPROPERTY() TObjectPtr<UTexture2D> MissilePartTexture;
+    UPROPERTY() TObjectPtr<UTexture2D> HunterTexture;
+    UPROPERTY() TObjectPtr<UTexture2D> BomberTexture;
+    UPROPERTY() TObjectPtr<UTexture2D> BackgroundTexture;
+    UPROPERTY() TObjectPtr<UTexture2D> ExplosionTexture;
+    UPROPERTY() TObjectPtr<UTexture2D> ExhaustTexture;
+    UPROPERTY() TObjectPtr<USoundWave> LaserSound;
+    UPROPERTY() TObjectPtr<USoundWave> MissileSound;
     UPROPERTY() TObjectPtr<USoundWave> FireSound;
     UPROPERTY() TObjectPtr<USoundWave> HitSound;
     UPROPERTY() TObjectPtr<USoundWave> PickupSound;
     UPROPERTY() TObjectPtr<USoundWave> Music;
+    UPROPERTY() TObjectPtr<USoundWave> EndingSound;
+    UPROPERTY() TObjectPtr<USoundWave> DefeatSound;
     UPROPERTY() TObjectPtr<UAudioComponent> MusicComponent;
     UPROPERTY() TObjectPtr<ATheseusPawn> Player;
     UPROPERTY() TArray<TObjectPtr<ATheseusEntity>> Entities;
@@ -51,6 +75,16 @@ public:
     FString Toast = TEXT("SALVAGE TWO PARTS. BUILD A NEW WEAPON.");
     bool bMuted = false;
     bool bSmokeTest = false;
+    bool bTitle = false;
+    bool bPaused = false;
+    bool bVictory = false;
+    bool bBossSpawned = false;
+    int32 Sector = 1;
+    int32 Score = 0;
+    int32 BestScore = 0;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Theseus|Run", meta=(ClampMin="15")) float SectorDuration = 65.f;
+    UPROPERTY() TObjectPtr<ATheseusEntity> Boss;
+    static constexpr float BossMaxHealth = 16000.f;
 
 private:
     float ShotCooldown = 0.f;
@@ -60,6 +94,7 @@ private:
     bool bSmokeFailed = false;
     int32 SmokeChecks = 0;
     FRandomStream Random;
+    float WeaponCooldowns[4] = {};
     void TickSmoke(float DeltaSeconds);
     void CheckSmoke(bool Condition, const TCHAR* Description);
     void FinishSmoke();

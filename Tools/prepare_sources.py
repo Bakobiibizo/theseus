@@ -1,20 +1,32 @@
 """Copy selected, unchanged original assets and record their hashes."""
 from pathlib import Path
+import argparse
 import hashlib
 import json
 import shutil
 
 root = Path(__file__).resolve().parents[1]
 source = root.parent / "SpaceFireJam" / "Assets"
+parser = argparse.ArgumentParser()
+parser.add_argument('--art-root', type=Path, help='Optional original Theseus art folder')
+args = parser.parse_args()
 entries = [
     ("Art/Ships/Player Ship16.png", "T_Player", "Art"),
     ("Art/Ships/Enemy Ship.png", "T_Enemy", "Art"),
     ("Resources/BlasterL.png", "T_Part", "Art"),
+    ("Resources/LazerL.png", "T_LaserPart", "Art"),
+    ("Resources/MissleL.png", "T_MissilePart", "Art"),
+    ("Art/Ships/EnemyShipLazer.png", "T_Hunter", "Art"),
+    ("Art/Ships/EnemyShipMissile.png", "T_Bomber", "Art"),
     ("Art/Particles/weapon fire-sheet.png", "T_Shot", "Art"),
     ("Music/Fire Machine Gun.wav", "S_Fire", "Audio"),
+    ("Music/Fire Lazer.wav", "S_Laser", "Audio"),
+    ("Music/Fire Missle.wav", "S_Missile", "Audio"),
     ("Music/Hit Machine Gun.wav", "S_Hit", "Audio"),
     ("Music/Part Pick Up.wav", "S_Pickup", "Audio"),
     ("Music/Main Loop 1.wav", "S_Music", "Audio"),
+    ("Music/MainOfEverything[Mix Down] - end Loop.wav", "S_Ending", "Audio"),
+    ("Music/Killed.wav", "S_Defeat", "Audio"),
 ]
 manifest = []
 for original, name, group in entries:
@@ -24,5 +36,19 @@ for original, name, group in entries:
     destination.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(incoming, destination)
     manifest.append({"file": relative, "name": name, "destination": f"/Game/Theseus/{group}", "original": original, "sha256": hashlib.sha256(destination.read_bytes()).hexdigest()})
+external = [
+    ('Background/Scene/SpacePlanetBG.png', 'T_PlanetBackground'),
+    ('Particles/Missle Hit6.png', 'T_Explosion'),
+    ('Particles/Red engine exhaussinglet4.png', 'T_Exhaust'),
+]
+for original, name in external:
+    destination = root / 'SourceAssets' / 'Art' / (name + '.png')
+    if args.art_root:
+        shutil.copy2(args.art_root / original, destination)
+    if destination.exists():
+        manifest.append({'file': 'Art/' + destination.name, 'name': name,
+                         'destination': '/Game/Theseus/Art',
+                         'original': 'Local Theseus art/' + original,
+                         'sha256': hashlib.sha256(destination.read_bytes()).hexdigest()})
 (root / "SourceAssets" / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
 print(f"Copied {len(manifest)} unchanged source assets.")

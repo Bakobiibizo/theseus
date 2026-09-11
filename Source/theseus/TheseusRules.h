@@ -1,12 +1,25 @@
 #pragma once
 #include "CoreMinimal.h"
 
+enum class ETheseusWeapon : uint8 { Blaster, Laser, Missile };
+enum class ETheseusEnemy : uint8 { Scout, Hunter, Bomber, Boss };
+
 // Small, engine-independent rules shared by gameplay and automation tests.
 struct FTheseusLoadout
 {
     static constexpr int32 SlotCount = 4;
     int32 Parts = 0;
+    int32 LaserParts = 0;
+    int32 MissileParts = 0;
     bool Slots[SlotCount] = {false, false, false, false};
+    ETheseusWeapon Types[SlotCount] = {};
+
+    int32& PartsFor(ETheseusWeapon Kind)
+    {
+        if (Kind == ETheseusWeapon::Laser) { return LaserParts; }
+        if (Kind == ETheseusWeapon::Missile) { return MissileParts; }
+        return Parts;
+    }
 
     int32 Count() const
     {
@@ -16,18 +29,20 @@ struct FTheseusLoadout
     }
 
     // Keep a maximum of one ready pair while full; install it when space opens.
-    bool Collect()
+    bool Collect(ETheseusWeapon Kind = ETheseusWeapon::Blaster)
     {
-        Parts = FMath::Min(Parts + 1, 2);
-        return Install();
+        int32& Reserve = PartsFor(Kind);
+        Reserve = FMath::Min(Reserve + 1, 2);
+        return Install(Kind);
     }
 
-    bool Install()
+    bool Install(ETheseusWeapon Kind = ETheseusWeapon::Blaster)
     {
-        if (Parts < 2) { return false; }
-        for (bool& Slot : Slots)
+        int32& Reserve = PartsFor(Kind);
+        if (Reserve < 2) { return false; }
+        for (int32 Index = 0; Index < SlotCount; ++Index)
         {
-            if (!Slot) { Slot = true; Parts -= 2; return true; }
+            if (!Slots[Index]) { Slots[Index] = true; Types[Index] = Kind; Reserve -= 2; return true; }
         }
         return false;
     }

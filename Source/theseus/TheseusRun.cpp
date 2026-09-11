@@ -1,0 +1,110 @@
+#include "TheseusGameMode.h"
+#include "TheseusPawn.h"
+#include "TheseusSaveGame.h"
+#include "Components/AudioComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/World.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundWave.h"
+
+void ATheseusGameMode::LoadProgress()
+{
+    const TCHAR* Slot = bSmokeTest ? TEXT("TheseusAutomation") : TEXT("TheseusProgress");
+    if (auto* Save = Cast<UTheseusSaveGame>(UGameplayStatics::LoadGameFromSlot(Slot, 0)))
+    { BestScore = FMath::Max(0, Save->BestScore); bMuted = Save->bMuted; }
+}
+
+void ATheseusGameMode::SaveProgress()
+{
+    auto* Save = Cast<UTheseusSaveGame>(UGameplayStatics::CreateSaveGameObject(UTheseusSaveGame::StaticClass()));
+    Save->BestScore = BestScore;
+    Save->bMuted = bMuted;
+    const TCHAR* Slot = bSmokeTest ? TEXT("TheseusAutomation") : TEXT("TheseusProgress");
+    if (!UGameplayStatics::SaveGameToSlot(Save, Slot, 0))
+    { UE_LOG(LogTemp, Warning, TEXT("THESEUS: Local progress could not be saved")); }
+}
+
+void ATheseusGameMode::TogglePause()
+{
+    if (bTitle || bGameOver) { return; }
+    bPaused = !bPaused;
+    if (MusicComponent) { MusicComponent->SetPaused(bPaused); }
+}
+
+void ATheseusGameMode::EndRun(bool Victory)
+{
+    if (bGameOver) { return; }
+    bGameOver = true;
+    bVictory = Victory;
+    bPaused = false;
+    if (Victory) { Score += 5000 + Hull * 500; }
+    BestScore = FMath::Max(BestScore, Score);
+    SaveProgress();
+    if (MusicComponent)
+    {
+        MusicComponent->Stop();
+        MusicComponent->SetSound(Victory ? EndingSound.Get() : DefeatSound.Get());
+        MusicComponent->SetVolumeMultiplier(bMuted ? 0.f : .2f);
+        MusicComponent->Play();
+    }
+}
+
+void ATheseusGameMode::AdvanceRun(float DeltaSeconds)
+{
+    if (!IsPlaying()) { return; }
+    RunTime += DeltaSeconds;
+    SpawnCountdown -= DeltaSeconds;
+    const int32 NextSector = FMath::Min(4, 1 + int32(RunTime / FMath::Max(15.f, SectorDuration)));
+    if (NextSector != Sector)
+    {
+        Sector = NextSector;
+        Hull = FMath::Min(3, Hull + 1);
+        Invulnerability = 2.f;
+        Toast = FString::Printf(TEXT("SECTOR %d / HULL REINFORCED"), Sector);
+        ToastTime = 4.f;
+    }
+    if (!bBossSpawned && RunTime >= 4 * FMath::Max(15.f, SectorDuration))
+    {
+        bBossSpawned = true;
+        for (auto Entity : Entities)
+        { if (IsValid(Entity) && (Entity->Kind == ETheseusEntity::Enemy || Entity->Kind == ETheseusEntity::EnemyShot)) { Entity->Destroy(); } }
+        Boss = SpawnEnemy(ETheseusEnemy::Boss, FVector(0, 120, 5));
+        Boss->Health = BossMaxHealth; Boss->Radius = 65;
+        Boss->Velocity = FVector::ZeroVector; Boss->Lifetime = 3600;
+        Boss->SetVisual(BomberTexture, 170, FLinearColor(1.f, .65f, .6f));
+        Boss->FireCountdown = 3.f;
+        Hull = FMath::Min(3, Hull + 1);
+        Invulnerability = 3.f;
+        Toast = TEXT("THE WARDEN / CLEAR THE WARNING LANES"); ToastTime = 5.f;
+        SpawnCountdown = 6.f;
+    }
+    if (SpawnCountdown <= 0)
+    {
+        const int32 EnemyType = Sector == 1 ? (Random.FRand() < .25f ? 1 : 0) : Random.RandRange(0, 2);
+        SpawnEnemy(static_cast<ETheseusEnemy>(EnemyType), FVector(Random.FRandRange(-470, 470), 290, 5));
+        SpawnCountdown = bBossSpawned ? 6.f : FMath::Max(.7f, SpawnInterval - (Sector - 1) * .4f);
+    }
+}
+
+void ATheseusGameMode::UpdateBoss(ATheseusEntity* Enemy, float DeltaSeconds)
+{
+    Enemy->SetActorLocation(FVector(FMath::Sin(Enemy->Age * .45f) * 270, 120, 5));
+    Enemy->FireCountdown -= DeltaSeconds;
+    if (Enemy->FireCountdown > 0) { return; }
+    const bool Enraged = Enemy->Health < BossMaxHealth * .5f;
+    const FVector Origin = Enemy->GetActorLocation() + FVector(0, -75, 1);
+    const FVector Aim = (Player->GetActorLocation() - Origin).GetSafeNormal2D() * (Enraged ? 230.f : 180.f);
+    for (int32 Index = -2; Index <= 2; ++Index)
+    {
+        auto* Shot = SpawnEntity(ETheseusEntity::EnemyShot, Origin);
+        Shot->Velocity = Aim.RotateAngleAxis(Index * 18.f, FVector::UpVector);
+    }
+    for (int32 Lane = 0; Lane < (Enraged ? 2 : 1); ++Lane)
+    {
+        const float X = Lane == 0 ? Player->GetActorLocation().X : FMath::Clamp(Player->GetActorLocation().X + 150.f, -530.f, 530.f);
+        auto* Warning = SpawnEntity(ETheseusEntity::Telegraph, FVector(X, 0, -5));
+        Warning->Lifetime = 1.35f;
+        Warning->SetBeam(38, 620, FLinearColor(.1f, .012f, .008f));
+    }
+    Enemy->FireCountdown = Enraged ? 2.2f : 3.2f;
+}

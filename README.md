@@ -2,15 +2,18 @@
 
 A small Unreal Engine 5.8 arcade shooter rebuilt from SpaceFireJam to explore game-development automation. Recover parts, assemble weapons, and keep the hull alive.
 
-Open `theseus.uproject`, press Play, and click the viewport. If the project was already open during its initial conversion to C++, restart the editor first.
+Open `theseus.uproject`, press Play, click the viewport, then press Enter to launch. Four 65-second sectors lead to the Warden boss. Two matching parts assemble a weapon; damage tears attachments away before hitting the hull.
 
 - **WASD / arrows:** move
 - **Space / left mouse, held:** fire
-- **R:** restart
+- **Enter:** launch / replay
+- **P:** pause / resume (also Escape in standalone)
+- **R:** restart from pause or the result screen
 - **M:** toggle sound
-- **Escape:** stop editor play / quit standalone
+- **Q:** quit standalone from title, pause or results
+- **Escape in the editor:** stop Play in Editor
 
-See [the playtest and editor guide](Docs/FIRST_PLAYABLE.md) and [validation evidence](Docs/VALIDATION.md).
+See [the arcade playtest guide](Docs/ARCADE_PLAYTEST.md), [the editor guide](Docs/FIRST_PLAYABLE.md), and [validation evidence](Docs/VALIDATION.md).
 
 ## Repeatable workflows
 
@@ -31,4 +34,4 @@ The Package action builds both native targets before cooking and outputs `Builds
 
 `SourceAssets/manifest.json` records the unchanged original source files and hashes. Existing imported `.uasset` files are included so ordinary play does not need the neighboring Unity repository or the import tools.
 
-The current game is one deliberately bounded playable slice. It does not reproduce every original weapon, animation or rhythm feature. See the scope and design decisions in the guide.
+The current build has three weapons, three enemy roles, four sectors, a two-phase boss, victory/defeat/replay, and locally saved best score and audio preference. The Warden currently reuses an enlarged original enemy sprite. Difficulty, sound balance and the intended 5–8 minute duration still need a full human playtest. This is a complete arcade-loop candidate, not a claim of release certification.

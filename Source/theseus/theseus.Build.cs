@@ -1,7 +1,7 @@
 using UnrealBuildTool;
 public class theseus : ModuleRules
 {
-    // Gameplay and explicit smoke-test sources share the same runtime module.
+    // Gameplay, combat, and explicit smoke-test sources share the runtime module.
     public theseus(ReadOnlyTargetRules Target) : base(Target)
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;

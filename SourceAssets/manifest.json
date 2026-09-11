@@ -21,6 +21,34 @@
     "sha256": "be37745b4eb11e8681d0cbce660a9ffdfbceae6ff1cb6f59bc316f8a52bcc0a6"
   },
   {
+    "file": "Art/T_LaserPart.png",
+    "name": "T_LaserPart",
+    "destination": "/Game/Theseus/Art",
+    "original": "Resources/LazerL.png",
+    "sha256": "fd5fa6f0a320713f098b3be953fd61479be8d51daa5ca87a05cc72680acb2e68"
+  },
+  {
+    "file": "Art/T_MissilePart.png",
+    "name": "T_MissilePart",
+    "destination": "/Game/Theseus/Art",
+    "original": "Resources/MissleL.png",
+    "sha256": "d0d2fb86f4bddfead4114ab228ae2d54dba800b6f530aa3c3304413e846b20e8"
+  },
+  {
+    "file": "Art/T_Hunter.png",
+    "name": "T_Hunter",
+    "destination": "/Game/Theseus/Art",
+    "original": "Art/Ships/EnemyShipLazer.png",
+    "sha256": "242868e8ef9f9d1def17da631a398ba31a27e63620f6241faff824231f406304"
+  },
+  {
+    "file": "Art/T_Bomber.png",
+    "name": "T_Bomber",
+    "destination": "/Game/Theseus/Art",
+    "original": "Art/Ships/EnemyShipMissile.png",
+    "sha256": "6c7a252949a368005056e3d11d89c630d3fd263290a000a371ea9e46d6da12f2"
+  },
+  {
     "file": "Art/T_Shot.png",
     "name": "T_Shot",
     "destination": "/Game/Theseus/Art",
@@ -33,6 +61,20 @@
     "destination": "/Game/Theseus/Audio",
     "original": "Music/Fire Machine Gun.wav",
     "sha256": "f361d509c5f659f0673ffbc6e4ed5042dc4ab219e0a7b372e4fee874e718a7e4"
+  },
+  {
+    "file": "Audio/S_Laser.wav",
+    "name": "S_Laser",
+    "destination": "/Game/Theseus/Audio",
+    "original": "Music/Fire Lazer.wav",
+    "sha256": "3ee1e125c78387a45ecc85ec8fee7f693bf433386baa40355813bcda444c2b14"
+  },
+  {
+    "file": "Audio/S_Missile.wav",
+    "name": "S_Missile",
+    "destination": "/Game/Theseus/Audio",
+    "original": "Music/Fire Missle.wav",
+    "sha256": "288130409e60d1d02e409f3ce07e41ad7be6edc35a9b6d2108713f92b039d711"
   },
   {
     "file": "Audio/S_Hit.wav",
@@ -54,5 +96,40 @@
     "destination": "/Game/Theseus/Audio",
     "original": "Music/Main Loop 1.wav",
     "sha256": "b7b5ca23bd19696881405a5f91bcdfe6144e163fd917c60f9595181439a1faa0"
+  },
+  {
+    "file": "Audio/S_Ending.wav",
+    "name": "S_Ending",
+    "destination": "/Game/Theseus/Audio",
+    "original": "Music/MainOfEverything[Mix Down] - end Loop.wav",
+    "sha256": "ba75b033a4441dad08679d4e9472678c86b5f619558c9df9d421ebbec0b5c07e"
+  },
+  {
+    "file": "Audio/S_Defeat.wav",
+    "name": "S_Defeat",
+    "destination": "/Game/Theseus/Audio",
+    "original": "Music/Killed.wav",
+    "sha256": "823ee511a7608d90bd0cdc711973b3b9682e2555900a8aee91bc8ad1a0f42a8d"
+  },
+  {
+    "file": "Art/T_PlanetBackground.png",
+    "name": "T_PlanetBackground",
+    "destination": "/Game/Theseus/Art",
+    "original": "Local Theseus art/Background/Scene/SpacePlanetBG.png",
+    "sha256": "8e3f6eda9cb4f697632163d47d73ad89bb30ee105a8cdbf112c8cc5e38e80f3e"
+  },
+  {
+    "file": "Art/T_Explosion.png",
+    "name": "T_Explosion",
+    "destination": "/Game/Theseus/Art",
+    "original": "Local Theseus art/Particles/Missle Hit6.png",
+    "sha256": "ea5ce285d3bcb2bcd301cff8d502ea51d124f2db7dbbac7281c559c0611c4dde"
+  },
+  {
+    "file": "Art/T_Exhaust.png",
+    "name": "T_Exhaust",
+    "destination": "/Game/Theseus/Art",
+    "original": "Local Theseus art/Particles/Red engine exhaussinglet4.png",
+    "sha256": "d176fc67fd879592c836b8a442f95ccefcbf96a1ef468c940258b5ef783b334d"
   }
 ]

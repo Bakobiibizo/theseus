@@ -6,6 +6,14 @@
 #include "Materials/MaterialInterface.h"
 #include "UObject/ConstructorHelpers.h"
 
+void ATheseusEntity::SetBeam(float Width, float Length, FLinearColor Tint)
+{
+    auto* Material = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Theseus/Art/M_Glow.M_Glow"));
+    auto* Instance = UMaterialInstanceDynamic::Create(Material, this);
+    if (Instance) { Instance->SetVectorParameterValue(TEXT("Tint"), Tint); Visual->SetMaterial(0, Instance); }
+    Visual->SetWorldScale3D(FVector(Width / 100.f, Length / 100.f, 1));
+}
+
 ATheseusEntity::ATheseusEntity()
 {
     Visual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Sprite"));

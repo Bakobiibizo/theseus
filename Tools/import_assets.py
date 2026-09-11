@@ -68,6 +68,18 @@ if not unreal.EditorAssetLibrary.does_asset_exist(material_path):
     edit.recompile_material(material)
     unreal.EditorAssetLibrary.save_loaded_asset(material)
 
+# Solid emissive geometry makes beam warnings match the collision lane exactly.
+if not unreal.EditorAssetLibrary.does_asset_exist('/Game/Theseus/Art/M_Glow'):
+    glow = asset_tools.create_asset('M_Glow', '/Game/Theseus/Art', unreal.Material, unreal.MaterialFactoryNew())
+    glow.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT)
+    glow.set_editor_property('two_sided', True)
+    tint = unreal.MaterialEditingLibrary.create_material_expression(glow, unreal.MaterialExpressionVectorParameter, -200, 0)
+    tint.set_editor_property('parameter_name', 'Tint')
+    tint.set_editor_property('default_value', unreal.LinearColor(1, 1, 1, 1))
+    unreal.MaterialEditingLibrary.connect_material_property(tint, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    unreal.MaterialEditingLibrary.recompile_material(glow)
+    unreal.EditorAssetLibrary.save_loaded_asset(glow)
+
 # Blueprint exposes the native tuning values in an inspectable editor asset.
 bp_path = "/Game/Theseus/Blueprints/BP_TheseusGameMode"
 if not unreal.EditorAssetLibrary.does_asset_exist(bp_path):

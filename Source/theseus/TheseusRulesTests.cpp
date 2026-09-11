@@ -19,6 +19,15 @@ bool FTheseusLoadoutTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("Reserve consumed on rebuild"), Loadout.Parts, 0);
     for (int32 Index = 0; Index < 4; ++Index) { TestTrue(TEXT("Attachment removed"), Loadout.LoseOuterWeapon()); }
     TestFalse(TEXT("Empty loadout cannot lose a weapon"), Loadout.LoseOuterWeapon());
+    FTheseusLoadout Mixed;
+    Mixed.Collect(ETheseusWeapon::Laser);
+    Mixed.Collect(ETheseusWeapon::Missile);
+    TestEqual(TEXT("Different part families do not combine"), Mixed.Count(), 0);
+    TestTrue(TEXT("Matching laser pair assembles"), Mixed.Collect(ETheseusWeapon::Laser));
+    TestTrue(TEXT("Matching missile pair assembles"), Mixed.Collect(ETheseusWeapon::Missile));
+    TestTrue(TEXT("Slots preserve assembled weapon identity"), Mixed.Types[0] == ETheseusWeapon::Laser && Mixed.Types[1] == ETheseusWeapon::Missile);
+    Mixed.LoseOuterWeapon();
+    TestTrue(TEXT("Damage removes outer missile while preserving laser"), Mixed.Count() == 1 && Mixed.Types[0] == ETheseusWeapon::Laser);
     return true;
 }
 #endif

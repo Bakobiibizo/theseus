@@ -6,6 +6,7 @@
 #include "Misc/Paths.h"
 #include "HAL/FileManager.h"
 #include "UnrealClient.h"
+#include "Kismet/GameplayStatics.h"
 
 // Executed only when explicitly launched with -TheseusSmokeTest.
 void ATheseusGameMode::CheckSmoke(bool Condition, const TCHAR* Description)
@@ -91,6 +92,83 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
         CheckSmoke(bGameOver && Hull == 0, TEXT("Three hull hits end run"));
         RestartRun();
         CheckSmoke(!bGameOver && Hull == 3 && Kills == 0 && Loadout.Count() == 0 && Entities.IsEmpty(), TEXT("Restart clears run state"));
+        CheckSmoke(LaserPartTexture && MissilePartTexture && HunterTexture && BomberTexture && LaserSound && MissileSound && EndingSound && DefeatSound && BackgroundTexture && ExplosionTexture && ExhaustTexture, TEXT("Weapon variety and recovered presentation assets load"));
+        auto* Near = SpawnEnemy(ETheseusEnemy::Hunter, FVector(0, -30, 5));
+        auto* Far = SpawnEnemy(ETheseusEnemy::Bomber, FVector(0, 100, 5));
+        auto* Outside = SpawnEnemy(ETheseusEnemy::Scout, FVector(160, 100, 5));
+        FireWeapon(ETheseusWeapon::Laser, FVector(0, -120, 5));
+        CheckSmoke(Near->Health == 30 && Far->Health == 90 && Outside->Health == 60, TEXT("Laser pierces aligned enemies without hitting outside lane"));
+        HitEnemy(Near, 30);
+        const bool LaserDrop = Entities.ContainsByPredicate([](const auto& Entity) { return IsValid(Entity) && Entity->Kind == ETheseusEntity::Salvage && Entity->Weapon == ETheseusWeapon::Laser; });
+        CheckSmoke(LaserDrop, TEXT("Hunter drops laser salvage"));
+        RestartRun();
+        SpawnEnemy(ETheseusEnemy::Bomber, FVector(55, -20, 5))->Velocity = FVector::ZeroVector;
+        SpawnEnemy(ETheseusEnemy::Scout, FVector(80, -15, 5))->Velocity = FVector::ZeroVector;
+        FireWeapon(ETheseusWeapon::Missile, FVector(0, -200, 5));
+        SmokeStage = 8;
+        SmokeTime = 0;
+    }
+    else if (SmokeStage == 8 && SmokeTime > 2.5f)
+    {
+        bool DamagedBomber = false;
+        for (auto Entity : Entities) { if (IsValid(Entity) && !Entity->IsActorBeingDestroyed() && Entity->EnemyRole == ETheseusEnemy::Bomber && Entity->Kind == ETheseusEntity::Enemy) { DamagedBomber = Entity->Health == 60; } }
+        CheckSmoke(DamagedBomber && Kills == 1, TEXT("Missile homes off-axis and blast damages adjacent enemies"));
+        SpawnPart(ETheseusWeapon::Missile, Player->GetActorLocation());
+        SmokeStage = 9;
+        SmokeTime = 0;
+    }
+    else if (SmokeStage == 9 && SmokeTime > .2f)
+    {
+        CheckSmoke(Loadout.MissileParts == 1, TEXT("Typed pickup collision preserves missile family"));
+        RestartRun();
+        Hull = 1;
+        AdvanceRun(SectorDuration + .1f);
+        CheckSmoke(Sector == 2 && Hull == 2, TEXT("Sector advances and restores one hull point"));
+        TogglePause();
+        const float PausedTime = RunTime;
+        const int32 PausedEntities = Entities.Num();
+        AdvanceRun(20.f); Fire();
+        CheckSmoke(bPaused && RunTime == PausedTime && Entities.Num() == PausedEntities, TEXT("Pause blocks progression and firing"));
+        TogglePause();
+        AdvanceRun(SectorDuration * 3);
+        CheckSmoke(Sector == 4 && IsValid(Boss) && bBossSpawned && Boss->Health == BossMaxHealth, TEXT("Four sectors lead to final boss"));
+        Boss->FireCountdown = 0;
+        UpdateBoss(Boss, .01f);
+        int32 Warnings = 0;
+        for (auto Entity : Entities) { if (Entity->Kind == ETheseusEntity::Telegraph) { ++Warnings; } }
+        CheckSmoke(Warnings == 1, TEXT("Boss attack gives a warning lane"));
+        Boss->Health = BossMaxHealth * .4f; Boss->FireCountdown = 0;
+        UpdateBoss(Boss, .01f);
+        int32 EnragedWarnings = 0;
+        for (auto Entity : Entities) { if (Entity->Kind == ETheseusEntity::Telegraph) { ++EnragedWarnings; } }
+        CheckSmoke(EnragedWarnings == Warnings + 2, TEXT("Boss second phase adds a warning lane"));
+        HitEnemy(Boss, BossMaxHealth);
+        CheckSmoke(bGameOver && bVictory && Score >= 5000, TEXT("Boss destruction awards victory and score"));
+        auto* LateTarget = SpawnEnemy(ETheseusEnemy::Scout, FVector(200, 100, 5));
+        const int32 FinalScore = Score;
+        HitEnemy(LateTarget, 100);
+        CheckSmoke(Score == FinalScore && LateTarget->Health == 60, TEXT("Final score cannot change from remaining splash hits after victory"));
+        const int32 ExpectedBest = BestScore;
+        bMuted = true; SaveProgress(); BestScore = 0; bMuted = false; LoadProgress();
+        CheckSmoke(BestScore == ExpectedBest && bMuted, TEXT("Best score and audio survive save/load"));
+        UGameplayStatics::DeleteGameInSlot(TEXT("TheseusAutomation"), 0);
+        bMuted = false;
+        RestartRun();
+        CheckSmoke(!bPaused && !bVictory && !bBossSpawned && Sector == 1 && Score == 0, TEXT("Replay clears progression and ending state"));
+        auto* Warning = SpawnEntity(ETheseusEntity::Telegraph, FVector(Player->GetActorLocation().X, 0, -5));
+        Warning->Lifetime = 1.35f;
+        Warning->SetBeam(38, 620, FLinearColor(.1f, .012f, .008f));
+        SmokeTime = 0; SmokeStage = 16;
+    }
+    else if (SmokeStage == 16 && SmokeTime > .2f)
+    {
+        CheckSmoke(Hull == 3, TEXT("Warning lane gives time to dodge before damage"));
+        SmokeStage = 17;
+    }
+    else if (SmokeStage == 17 && SmokeTime > 1.1f)
+    {
+        CheckSmoke(Hull == 2, TEXT("Active boss beam damages player once during immunity window"));
+        RestartRun();
         // A stable rendered scene is left briefly for screenshot verification.
         CollectPart(); CollectPart(); CollectPart(); CollectPart();
         SpawnEntity(ETheseusEntity::Enemy, FVector(-180, 170, 5))->Velocity = FVector::ZeroVector;
@@ -112,7 +190,42 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
         FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("Automation/Theseus.png"), false, false);
         SmokeStage = 6;
     }
-    else if (SmokeStage == 6 && SmokeTime > 4) { FinishSmoke(); }
+    else if (SmokeStage == 6 && SmokeTime > 4)
+    {
+        bTitle = true;
+        SmokeTime = 0; SmokeStage = 10;
+    }
+    else if (SmokeStage == 10 && SmokeTime > .6f)
+    {
+        FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("Automation/Title.png"), false, false);
+        SmokeTime = 0; SmokeStage = 11;
+    }
+    else if (SmokeStage == 11 && SmokeTime > .6f)
+    {
+        RestartRun(); AdvanceRun(SectorDuration * 4);
+        Boss->FireCountdown = 0; UpdateBoss(Boss, .01f);
+        SmokeTime = 0; SmokeStage = 12;
+    }
+    else if (SmokeStage == 12 && SmokeTime > .3f)
+    {
+        FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("Automation/Boss.png"), false, false);
+        SmokeTime = 0; SmokeStage = 13;
+    }
+    else if (SmokeStage == 13 && SmokeTime > .3f)
+    {
+        HitEnemy(Boss, BossMaxHealth);
+        SmokeTime = 0; SmokeStage = 14;
+    }
+    else if (SmokeStage == 14 && SmokeTime > .6f)
+    {
+        FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("Automation/Victory.png"), false, false);
+        SmokeTime = 0; SmokeStage = 15;
+    }
+    else if (SmokeStage == 15 && SmokeTime > .6f)
+    {
+        UGameplayStatics::DeleteGameInSlot(TEXT("TheseusAutomation"), 0);
+        FinishSmoke();
+    }
     if (SmokeStage < 5 && SmokeTime > 20) { CheckSmoke(false, TEXT("Gameplay smoke timed out")); FinishSmoke(); }
 }
 

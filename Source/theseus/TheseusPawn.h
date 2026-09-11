@@ -17,4 +17,6 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly) TObjectPtr<UStaticMeshComponent> Ship;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Theseus") float MoveSpeed = 360.f;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Weapons;
+private:
+    float ExhaustCountdown = 0.f;
 };

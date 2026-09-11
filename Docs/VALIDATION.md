@@ -47,4 +47,18 @@ These are useful automation findings: compiler success, runtime logic success, v
 
 ## Still requires human judgment
 
-Keyboard/mouse feel in an interactive session, sound balance, readability during normal combat, difficulty and comparison with the original game. Audio assets load in the automated checks, but those runs use `-nosound`; audible playback is a playtest item. This is a single-weapon prototype, not full feature parity or release certification. No manual time baseline has been recorded, so there is no measured time-saving claim yet.
+Keyboard/mouse feel in an interactive session, sound balance, readability during normal combat, difficulty and comparison with the original game. Audio assets load in the automated checks, but those runs use `-nosound`; audible playback is a playtest item. The original results above describe the single-weapon baseline; see the arcade candidate below for the expanded build. No manual time baseline has been recorded, so there is no measured time-saving claim yet.
+
+## Arcade candidate, 2026-09-11
+
+Final candidate verified: native editor/game builds and Windows packaging succeeded; the rules test passed (1 succeeded, 0 failed); editor and packaged runtime each passed all 33 checks. Fresh gameplay/title/boss/victory captures from both paths were inspected. Both gameplay captures passed visibility checks with 942 player, 967 left-enemy and 895 right-enemy pixels. Final command logs are `Saved/Logs/arcade-editor-test.log`, `arcade-package.log` and `arcade-packaged-test.log`. A final-score guard prevents remaining splash hits from changing the result after victory has saved it.
+
+Implemented three typed weapons and enemy roles, four 65-second sectors, a two-phase Warden boss, warning lanes, title/pause/result/replay controls, local best score and audio persistence, and recovered background/explosion/exhaust art. Original ending/defeat audio now replaces the combat loop at the result screen. The Warden uses an enlarged existing enemy sprite pending dedicated artwork.
+
+The expanded smoke contains 33 checks. Added coverage includes typed asset loading, piercing aligned targets without hitting a neighboring lane, hunter salvage, off-axis missile homing and splash, typed pickup overlap, sector restoration, pause gating, boss arrival and second-phase warnings, boss victory, isolated save/load, replay cleanup, harmless warning time and active beam damage. The original no-free-repair regression remains covered. The rules test also verifies that unlike part families cannot combine and slots retain weapon identity.
+
+Source preparation verifies 19 unchanged files against SHA-256 hashes. Three assets come from the local Theseus art archive; other art and audio come from the Unity checkout. Portable copies are checked in, so neither original source location is required to play. Editable source-art files are preserved in their original archive.
+
+Additional captures: `Saved/Automation/Title.png`, `Boss.png`, and `Victory.png`, with corresponding packaged captures under `Builds/Windows/theseus/Saved/Automation`. The wrapper requires fresh captures and 33 passing checks. Captures exposed and corrected boss/HUD overlap and warning geometry hiding the player. The music component is retained across stop/replay to prevent automatic destruction when changing ending cues.
+
+Progression tests accelerate the run controller and directly set boss health for the phase assertion. They verify transitions, not real-time survival or balance. The intended 5–8 minute duration, fair escape routes, full normal run and audible mix remain human playtest items in `Docs/ARCADE_PLAYTEST.md`. Automated save tests use and remove their own `TheseusAutomation` slot; they never overwrite `TheseusProgress`.

@@ -68,6 +68,11 @@ void ATheseusPawn::RefreshWeapons()
         for (int32 Index = 0; Index < Weapons.Num(); ++Index)
         {
             Weapons[Index]->SetVisibility(Mode->Loadout.Slots[Index]);
+            if (auto* Material = Cast<UMaterialInstanceDynamic>(Weapons[Index]->GetMaterial(0)))
+            {
+                Material->SetTextureParameterValue(TEXT("Sprite"), Mode->PartTextureFor(Mode->Loadout.Types[Index]));
+                Material->SetVectorParameterValue(TEXT("Tint"), Mode->WeaponColor(Mode->Loadout.Types[Index]));
+            }
         }
     }
 }
@@ -77,11 +82,21 @@ void ATheseusPawn::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
     auto* Mode = GetWorld()->GetAuthGameMode<ATheseusGameMode>();
     auto* PC = Cast<APlayerController>(Controller);
-    if (!Mode || !PC || Mode->bGameOver || Mode->bSmokeTest) { return; }
+    if (!Mode || !PC || !Mode->IsPlaying() || Mode->bSmokeTest) { return; }
     FVector Direction(
         (PC->IsInputKeyDown(EKeys::D) || PC->IsInputKeyDown(EKeys::Right) ? 1.f : 0.f) - (PC->IsInputKeyDown(EKeys::A) || PC->IsInputKeyDown(EKeys::Left) ? 1.f : 0.f),
         (PC->IsInputKeyDown(EKeys::W) || PC->IsInputKeyDown(EKeys::Up) ? 1.f : 0.f) - (PC->IsInputKeyDown(EKeys::S) || PC->IsInputKeyDown(EKeys::Down) ? 1.f : 0.f), 0);
     MoveInArena(FVector2D(Direction.X, Direction.Y), DeltaSeconds);
+    // Use the recovered original exhaust frame for a short, moving trail.
+    ExhaustCountdown -= DeltaSeconds;
+    if (ExhaustCountdown <= 0 && Mode->ExhaustTexture)
+    {
+        auto* Exhaust = Mode->SpawnEntity(ETheseusEntity::Effect, GetActorLocation() + FVector(0, -27, -1));
+        Exhaust->SetVisual(Mode->ExhaustTexture, 16, FLinearColor::White);
+        Exhaust->Velocity = FVector(0, -100, 0);
+        Exhaust->Lifetime = .18f;
+        ExhaustCountdown = .07f;
+    }
     if (PC->IsInputKeyDown(EKeys::SpaceBar) || PC->IsInputKeyDown(EKeys::LeftMouseButton)) { Mode->Fire(); }
     const bool bVisible = Mode->Invulnerability <= 0.f || FMath::Fmod(Mode->Invulnerability, .16f) < .08f;
     Ship->SetVisibility(bVisible);

@@ -1,5 +1,7 @@
 # Theseus: first playable
 
+Historical baseline guide. For the current arcade run and controls, use [ARCADE_PLAYTEST.md](ARCADE_PLAYTEST.md) and README. The editor asset locations below remain useful.
+
 ## Purpose and scope
 
 Rebuild the recognizable SpaceFireJam combat/salvage loop in Unreal 5.8, while evaluating repeatable AI-assisted development workflows. The first deliverable is a playable Windows arena and an inspectable Unreal project. Human review is required for feel, audio balance and fidelity to the remembered game.
