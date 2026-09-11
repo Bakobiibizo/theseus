@@ -1,5 +1,6 @@
 #include "TheseusEntity.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/SceneComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -77,7 +78,8 @@ void ATheseusEntity::SetBeam(float Width, float Length, FLinearColor Tint)
 ATheseusEntity::ATheseusEntity()
 {
     Visual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Sprite"));
-    RootComponent = Visual;
+    RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+    Visual->SetupAttachment(RootComponent);
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Plane(TEXT("/Engine/BasicShapes/Plane.Plane"));
     Visual->SetStaticMesh(Plane.Object);
     Visual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -99,4 +101,10 @@ void ATheseusEntity::SetVisual(UTexture2D* Texture, float Size, FLinearColor Tin
     Visual->SetRelativeScale3D(FVector(Size / 100.f, Size / 100.f, 1.f));
     if (Texture && Texture->GetName() == TEXT("T_Shot"))
     { Visual->SetRelativeScale3D(FVector(Size * 4.f / 7.f / 100.f, Size / 100.f, 1.f)); }
+}
+
+void ATheseusEntity::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+    if (IsValid(Exhaust)) { Exhaust->Destroy(); }
+    Super::EndPlay(EndPlayReason);
 }

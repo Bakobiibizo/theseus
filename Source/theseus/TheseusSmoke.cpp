@@ -131,6 +131,10 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
         auto* Far = SpawnEnemy(ETheseusEnemy::Bomber, FVector(0, 100, 5));
         auto* Outside = SpawnEnemy(ETheseusEnemy::Scout, FVector(160, 100, 5));
         FireWeapon(ETheseusWeapon::Laser, FVector(0, -120, 5));
+        ATheseusEntity* PlayerBeam = nullptr;
+        for (auto Entity : Entities) { if (Entity->Kind == ETheseusEntity::LaserBeam) { PlayerBeam = Entity; break; } }
+        CheckSmoke(Near->Health == 90 && Far->Health == 150, TEXT("Laser launch does not hit before the beam grows"));
+        PlayerBeam->SetAnimationFrame(8); UpdatePlayerLaser(PlayerBeam); UpdatePlayerLaser(PlayerBeam);
         CheckSmoke(Near->Health == 30 && Far->Health == 90 && Outside->Health == 60, TEXT("Laser pierces aligned enemies without hitting outside lane"));
         HitEnemy(Near, 30);
         const bool LaserDrop = Entities.ContainsByPredicate([](const auto& Entity) { return IsValid(Entity) && Entity->Kind == ETheseusEntity::Salvage && Entity->Weapon == ETheseusWeapon::Laser; });
@@ -289,6 +293,7 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
         // A bright backing exposes opaque frame rectangles hidden by black space.
         auto* AlphaBackdrop = SpawnEntity(ETheseusEntity::Effect, FVector(120, 0, 0));
         AlphaBackdrop->SetBeam(110, 110, FLinearColor(.06f, .28f, .38f));
+        AlphaBackdrop->SetActorLocation(FVector(120, 0, 0));
         AlphaBackdrop->Lifetime = 5; AlphaBackdrop->Velocity = FVector::ZeroVector;
         Impact->PlayAnimation(ImpactAnimation, 11, 11, FVector2D(64, 64), true);
         Impact->Lifetime = 5; Impact->Velocity = FVector::ZeroVector;
@@ -348,7 +353,65 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
         FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("Automation/PlayerWeapons.png"), false, false);
         SmokeStage = 22;
     }
-    else if (SmokeStage == 22 && SmokeTime > .6f) { FinishSmoke(); }
+    else if (SmokeStage == 22 && SmokeTime > 1.f)
+    {
+        int32 Flights = 0;
+        for (auto Entity : Entities)
+        {
+            if (Entity->Kind == ETheseusEntity::PlayerShot && Entity->Weapon == ETheseusWeapon::Missile)
+            {
+                if (Entity->GetActorLocation().Y > 0 && Entity->GetActorLocation().Y < 120 && Entity->bMissileInFlight && Entity->AnimationMaterial->K2_GetTextureParameterValue(TEXT("Sprite")) == MissileFlightAnimation &&
+                    FMath::IsNearlyEqual(FMath::Abs(Entity->GetActorRotation().Yaw), 180.f)) { ++Flights; }
+            }
+        }
+        CheckSmoke(Flights == 2, TEXT("Player rockets transition from launch to authored flight facing upward"));
+        FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("Automation/PlayerWeaponsFlight.png"), false, false);
+        SmokeTime = 0; SmokeStage = 23;
+    }
+    else if (SmokeStage == 23 && SmokeTime > .3f)
+    {
+        auto* Enemy = SpawnEnemy(ETheseusEnemy::Scout, FVector(400, 200, 5));
+        CheckSmoke(Enemy->Exhaust && Enemy->Exhaust->GetActorLocation().Y > Enemy->GetActorLocation().Y &&
+            Enemy->Exhaust->AnimationMaterial->K2_GetTextureParameterValue(TEXT("Sprite")) == ExhaustAnimation,
+            TEXT("Enemy red exhaust sits behind the hull"));
+        HitEnemy(Enemy, 1);
+        auto* Salvage = SpawnPart(ETheseusWeapon::Blaster, Enemy->GetActorLocation());
+        CheckSmoke(Entities.ContainsByPredicate([this, Salvage](const auto& Entity) {
+            return Entity->Kind == ETheseusEntity::Effect && Entity->AnimationMaterial &&
+                Entity->AnimationMaterial->K2_GetTextureParameterValue(TEXT("Sprite")) == ImpactAnimation &&
+                Entity->GetActorLocation().Z > Salvage->GetActorLocation().Z;
+        }), TEXT("Base missile-hit explosion draws above weapon parts"));
+        auto* Exhaust = Enemy->Exhaust.Get(); Enemy->Destroy();
+        CheckSmoke(!IsValid(Exhaust) || Exhaust->IsActorBeingDestroyed(), TEXT("Enemy destruction removes its exhaust"));
+        CheckSmoke(Entities.ContainsByPredicate([this](const auto& Entity) {
+            return Entity->Kind == ETheseusEntity::Effect && Entity->AnimationMaterial &&
+                Entity->AnimationMaterial->K2_GetTextureParameterValue(TEXT("Sprite")) == PlayerExhaustAnimation;
+        }), TEXT("Player uses blue exhaust"));
+        const FVector Bay = Player->Weapons[2]->GetComponentLocation();
+        CheckSmoke(PlayerSegmentHit(Bay + FVector(0, 70, 0), Bay - FVector(0, 70, 0), 6) == 2,
+            TEXT("Swept projectile hits outer weapon bay without touching hull"));
+        CheckSmoke(PlayerBeamHit(Player->Weapons[3]->GetComponentLocation(), 10, 80) == 3,
+            TEXT("Laser lane hits outer weapon bay without touching hull"));
+        Invulnerability = 0;
+        auto* Shot = SpawnEntity(ETheseusEntity::EnemyShot, Bay + FVector(0, 40, 0));
+        Shot->Velocity = FVector(0, -1000, 0);
+        SmokeTime = 0; SmokeStage = 24;
+    }
+    else if (SmokeStage == 24 && SmokeTime > .15f)
+    {
+        CheckSmoke(!Loadout.Slots[2] && Loadout.Slots[3] && Hull == 3,
+            TEXT("Real projectile collision destroys the struck bay, not the opposite weapon"));
+        const FVector EmptyBay = Player->Weapons[2]->GetComponentLocation();
+        CheckSmoke(PlayerSegmentHit(EmptyBay, EmptyBay, 1) == NoPlayerHit,
+            TEXT("Destroyed weapon bay no longer has a hitbox"));
+        const bool ShieldVisible = Entities.ContainsByPredicate([this](const auto& Entity) {
+            if (!Entity->AnimationMaterial) { return false; }
+            const auto* Texture = Entity->AnimationMaterial->K2_GetTextureParameterValue(TEXT("Sprite"));
+            return Texture == ShieldHitAnimation || Texture == ShieldUpAnimation || Texture == ShieldDownAnimation;
+        });
+        CheckSmoke(!ShieldVisible, TEXT("Player has no automatic shield effects"));
+        FinishSmoke();
+    }
     if (SmokeStage < 5 && SmokeTime > 20) { CheckSmoke(false, TEXT("Gameplay smoke timed out")); FinishSmoke(); }
 }
 

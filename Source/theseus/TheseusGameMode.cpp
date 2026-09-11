@@ -63,6 +63,8 @@ void ATheseusGameMode::BeginPlay()
     ImpactAnimation = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_ImpactAnimation.T_ImpactAnimation"));
     DestructionAnimation = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_DestructionAnimation.T_DestructionAnimation"));
     LaserAnimation = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_LaserAnimation.T_LaserAnimation"));
+    MissileFlightAnimation = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_MissileFlightAnimation.T_MissileFlightAnimation"));
+    PlayerExhaustAnimation = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_PlayerExhaustAnimation.T_PlayerExhaustAnimation"));
     MissileAnimation = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_MissileAnimation.T_MissileAnimation"));
     EnemyShotAnimation = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_EnemyShotAnimation.T_EnemyShotAnimation"));
     BossLaserAnimation = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_BossLaserAnimation.T_BossLaserAnimation"));
@@ -150,6 +152,9 @@ ATheseusEntity* ATheseusGameMode::SpawnEntity(ETheseusEntity Kind, FVector Posit
 {
     auto* Entity = GetWorld()->SpawnActor<ATheseusEntity>(Position, FRotator::ZeroRotator);
     Entity->Kind = Kind;
+    // Higher Z faces the camera: explosions cover hulls, mounts and salvage.
+    if (Kind == ETheseusEntity::Effect) { Entity->SetActorLocation(FVector(Position.X, Position.Y, 20)); }
+    if (Kind == ETheseusEntity::Salvage) { Entity->SetActorLocation(FVector(Position.X, Position.Y, 3)); }
     Entity->BaseX = Position.X;
     switch (Kind)
     {
@@ -163,6 +168,7 @@ ATheseusEntity* ATheseusGameMode::SpawnEntity(ETheseusEntity Kind, FVector Posit
         Entity->FireCountdown = Random.FRandRange(1.2f, 2.8f);
         break;
     case ETheseusEntity::PlayerShot:
+        Entity->SetActorRotation(FRotator(0, 180, 0));
         Entity->PlayAnimation(ShotTexture, 6, 24, FVector2D(16.f * 4.f / 7.f, 16), true);
         Entity->Velocity.Y = 700;
         Entity->Radius = 5;
@@ -181,9 +187,9 @@ ATheseusEntity* ATheseusGameMode::SpawnEntity(ETheseusEntity Kind, FVector Posit
         Entity->Lifetime = 14;
         break;
     case ETheseusEntity::Effect:
-        Entity->SetVisual(ShotTexture, 9, FLinearColor(1.f, .6f, .2f));
-        Entity->Lifetime = .4f;
-        Entity->Velocity = FVector(Random.FRandRange(-140, 140), Random.FRandRange(-140, 140), 0);
+        Entity->PlayAnimation(ImpactAnimation, 11, 22, FVector2D(55, 55));
+        Entity->Lifetime = .5f;
+        Entity->Velocity = FVector::ZeroVector;
         break;
     case ETheseusEntity::LaserBeam:
         Entity->Lifetime = .12f;
@@ -196,12 +202,15 @@ ATheseusEntity* ATheseusGameMode::SpawnEntity(ETheseusEntity Kind, FVector Posit
     return Entity;
 }
 
-void ATheseusGameMode::DamagePlayer()
+void ATheseusGameMode::DamagePlayer(int32 WeaponBay, ETheseusWeapon Kind)
 {
     if (Invulnerability > 0.f || bGameOver) { return; }
     Invulnerability = 1.2f;
-    PlayerEffect(ShieldHitAnimation, 22, 30, 66);
-    if (Loadout.LoseOuterWeapon())
+    const bool BayHit = WeaponBay >= 0 && WeaponBay < FTheseusLoadout::SlotCount && Loadout.Slots[WeaponBay];
+    const FVector ImpactPosition = BayHit ? Player->Weapons[WeaponBay]->GetComponentLocation() : Player->GetActorLocation();
+    SpawnImpact(ImpactPosition, Kind);
+    if (BayHit) { Loadout.Slots[WeaponBay] = false; }
+    if (BayHit || Loadout.LoseOuterWeapon())
     {
         Toast = TEXT("WEAPON LOST / KEEP THE HULL ALIVE");
         // Damage must leave an empty slot. Only a subsequent enemy pickup can
@@ -216,8 +225,8 @@ void ATheseusGameMode::DamagePlayer()
         {
             auto* Destruction = SpawnEntity(ETheseusEntity::Effect, Player->GetActorLocation());
             Destruction->PlayAnimation(DestructionAnimation, 8, 16, FVector2D(75, 75));
+            Destruction->SetActorLocation(Player->GetActorLocation() + FVector(0, 0, 17));
             Destruction->Velocity = FVector::ZeroVector; Destruction->Lifetime = .5f;
-            PlayerEffect(ShieldDownAnimation, 19, 30, 66);
             EndRun(false);
             Player->SetActorHiddenInGame(true);
             Toast = TEXT("HULL LOST");
@@ -273,6 +282,7 @@ void ATheseusGameMode::Tick(float DeltaSeconds)
             if (!IsValid(Entity) || Entity->IsActorBeingDestroyed()) { continue; }
             Entity->Age += DeltaSeconds;
             Entity->UpdateAnimation(DeltaSeconds);
+            if (Entity->Kind == ETheseusEntity::LaserBeam) { UpdatePlayerLaser(Entity); }
             const FVector PreviousPosition = Entity->GetActorLocation();
             if (Entity->Kind == ETheseusEntity::PlayerShot && Entity->Weapon == ETheseusWeapon::Missile)
             {
@@ -298,7 +308,7 @@ void ATheseusGameMode::Tick(float DeltaSeconds)
                 Entity->Velocity = FMath::VInterpTo(Entity->Velocity, Desired, DeltaSeconds, 1.5f);
             }
             if ((Entity->Kind == ETheseusEntity::PlayerShot || Entity->Kind == ETheseusEntity::EnemyShot) && Entity->Weapon == ETheseusWeapon::Missile)
-            { Entity->SetActorRotation(FRotator(0, FMath::RadiansToDegrees(FMath::Atan2(-Entity->Velocity.X, Entity->Velocity.Y)), 0)); }
+            { UpdateMissile(Entity); }
             FVector Position = PreviousPosition + Entity->Velocity * DeltaSeconds;
             if (Entity->Kind == ETheseusEntity::Enemy && Entity->EnemyRole == ETheseusEnemy::Boss)
             { UpdateBoss(Entity, DeltaSeconds); Position = Entity->GetActorLocation(); }
@@ -337,13 +347,15 @@ void ATheseusGameMode::Tick(float DeltaSeconds)
                         Entity->BeamHoldFrame + 1 + FMath::FloorToInt((Entity->Age - Entity->BeamDamageEnd) * 20.f);
                     Entity->SetAnimationFrame(Frame);
                 }
-                if (Entity->Age >= Entity->BeamDamageDelay && Entity->Age <= Entity->BeamDamageEnd &&
-                    FMath::Abs(Position.X - Player->GetActorLocation().X) < Entity->BeamWidth * .5f + 16.f &&
-                    FMath::Abs(Position.Y - Player->GetActorLocation().Y) < Entity->BeamLength * .5f + 16.f) { DamagePlayer(); }
+                if (Entity->Age >= Entity->BeamDamageDelay && Entity->Age <= Entity->BeamDamageEnd)
+                {
+                    const int32 Hit = PlayerBeamHit(Position, Entity->BeamWidth, Entity->BeamLength);
+                    if (Hit != NoPlayerHit) { DamagePlayer(Hit, ETheseusWeapon::Laser); }
+                }
             }
             const bool TransientBeam = Entity->Kind == ETheseusEntity::LaserBeam || Entity->Kind == ETheseusEntity::Telegraph;
             if (Entity->Age > Entity->Lifetime || (!TransientBeam && (FMath::Abs(Position.Y) > 380 || FMath::Abs(Position.X) > 680)))
-            { Entity->Destroy(); continue; }
+            { if (IsValid(Entity->Exhaust)) { Entity->Exhaust->Destroy(); } Entity->Destroy(); continue; }
             if (Entity->Kind == ETheseusEntity::PlayerShot)
             {
                 for (auto Target : Snapshot)
@@ -367,11 +379,30 @@ void ATheseusGameMode::Tick(float DeltaSeconds)
                     }
                 }
             }
-            else if (FVector::Dist2D(Position, Player->GetActorLocation()) < Entity->Radius + 16.f)
+            else if (Entity->Kind == ETheseusEntity::Salvage)
             {
-                if (Entity->Kind == ETheseusEntity::Salvage) { CollectPart(Entity->Weapon); Entity->Destroy(); }
-                else if (Entity->Kind == ETheseusEntity::EnemyShot || Entity->Kind == ETheseusEntity::Enemy)
-                { DamagePlayer(); if (Entity->EnemyRole != ETheseusEnemy::Boss) { Entity->Destroy(); } }
+                if (FVector::Dist2D(Position, Player->GetActorLocation()) < Entity->Radius + 16.f)
+                { CollectPart(Entity->Weapon); Entity->Destroy(); }
+            }
+            else if (Entity->Kind == ETheseusEntity::EnemyShot || Entity->Kind == ETheseusEntity::Enemy)
+            {
+                const int32 Hit = PlayerSegmentHit(PreviousPosition, Position, Entity->Radius);
+                if (Hit != NoPlayerHit)
+                {
+                    DamagePlayer(Hit, Entity->Weapon);
+                    if (Entity->EnemyRole != ETheseusEnemy::Boss)
+                    {
+                        if (IsValid(Entity->Exhaust)) { Entity->Exhaust->Destroy(); }
+                        if (Entity->Kind == ETheseusEntity::Enemy)
+                        {
+                            auto* Burst = SpawnEntity(ETheseusEntity::Effect, Position);
+                            Burst->PlayAnimation(DestructionAnimation, 8, 16, FVector2D(75, 75));
+                            Burst->SetActorLocation(FVector(Position.X, Position.Y, 22));
+                            Burst->Velocity = FVector::ZeroVector; Burst->Lifetime = .5f;
+                        }
+                        Entity->Destroy();
+                    }
+                }
             }
         }
         Entities.RemoveAll([](const auto& Entity) { return !IsValid(Entity) || Entity->IsActorBeingDestroyed(); });

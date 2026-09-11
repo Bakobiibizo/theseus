@@ -31,3 +31,8 @@ Single-player Windows, keyboard and mouse. No multiplayer, online services, econ
 ## Automation evidence
 
 Track repeatable asset import, code implementation, behavioral tests, screenshots and packaging. Record failures as well as successes. Do not claim a time saving without a measured manual comparison. Preserve the human-confirmed baseline and weapon-loss regression.
+
+
+## Later earned-shield encounter
+
+The player currently has no shield visuals. After the combat/weapon-bay playtest, design a dedicated shielded miniboss and an earned shield pickup. Existing shield sheets remain available for that encounter. This work is scheduled later and is not included in the current correction build.

@@ -1,0 +1,14 @@
+[
+  {
+    "file": "Animation.gif",
+    "original": "Local game art/Animation.gif",
+    "sha256": "2cd27305d6ca2d632072257d5797250c346de017bf4ed9b96575cdc8f26ce2a8",
+    "purpose": "Authored motion and presentation reference; not a runtime texture"
+  },
+  {
+    "file": "Animation2.gif",
+    "original": "Local game art/Animation2.gif",
+    "sha256": "a6f97d6bd39c4e83801c2e84bf256100571140b40c166a691b1be4c6cd4e793e",
+    "purpose": "Authored motion and presentation reference; not a runtime texture"
+  }
+]

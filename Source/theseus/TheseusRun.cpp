@@ -61,7 +61,7 @@ void ATheseusGameMode::AdvanceRun(float DeltaSeconds)
         Sector = NextSector;
         Hull = FMath::Min(3, Hull + 1);
         Invulnerability = 2.f;
-        PlayerEffect(ShieldUpAnimation, 18, 24, 66);
+
         Toast = FString::Printf(TEXT("SECTOR %d / HULL REINFORCED"), Sector);
         ToastTime = 4.f;
     }
@@ -74,10 +74,11 @@ void ATheseusGameMode::AdvanceRun(float DeltaSeconds)
         Boss->Health = BossMaxHealth; Boss->Radius = 65;
         Boss->Velocity = FVector::ZeroVector; Boss->Lifetime = 3600;
         Boss->PlayAnimation(BossAnimation, 36, 0, FVector2D(170, 170), false, 6);
+        AddEnemyExhaust(Boss);
         Boss->FireCountdown = 3.f;
         Hull = FMath::Min(3, Hull + 1);
         Invulnerability = 3.f;
-        PlayerEffect(ShieldUpAnimation, 18, 24, 66);
+
         Toast = TEXT("THE WARDEN / CLEAR THE WARNING LANES"); ToastTime = 5.f;
         SpawnCountdown = 6.f;
     }

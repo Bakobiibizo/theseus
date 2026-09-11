@@ -65,6 +65,7 @@ ATheseusEntity* ATheseusGameMode::SpawnEnemy(ETheseusEnemy EnemyType, FVector Po
         Enemy->Velocity.Y = -EnemySpeed * .65f;
         Enemy->SetVisual(BomberTexture, 70, FLinearColor(1.f, .85f, .6f));
     }
+    if (EnemyType != ETheseusEnemy::Boss) { AddEnemyExhaust(Enemy); }
     return Enemy;
 }
 
@@ -72,22 +73,17 @@ void ATheseusGameMode::HitEnemy(ATheseusEntity* Enemy, float Damage, ETheseusWea
 {
     if (bGameOver || !IsValid(Enemy) || Enemy->IsActorBeingDestroyed()) { return; }
     Enemy->Health -= Damage;
-    auto* Impact = SpawnEntity(ETheseusEntity::Effect, Enemy->GetActorLocation());
-    if (Kind == ETheseusWeapon::Laser) { Impact->PlayAnimation(LaserImpactAnimation, 8, 16, FVector2D(40, 40)); }
-    else if (Kind == ETheseusWeapon::Missile) { Impact->PlayAnimation(ImpactAnimation, 11, 22, FVector2D(55, 55)); }
-    else { Impact->PlayAnimation(BlasterImpactAnimation, 5, 10, FVector2D(24, 28)); }
-    Impact->Lifetime = .5f;
-    Impact->Velocity = FVector::ZeroVector;
+    SpawnImpact(Enemy->GetActorLocation(), Kind);
     if (Enemy->Health > 0) { return; }
     ++Kills;
     Score += Enemy->ScoreValue;
     auto* Destruction = SpawnEntity(ETheseusEntity::Effect, Enemy->GetActorLocation());
     const float Size = Enemy->EnemyRole == ETheseusEnemy::Boss ? 190.f : 75.f;
     Destruction->PlayAnimation(DestructionAnimation, 8, 16, FVector2D(Size, Size));
+    Destruction->SetActorLocation(Enemy->GetActorLocation() + FVector(0, 0, 17));
     Destruction->Velocity = FVector::ZeroVector; Destruction->Lifetime = .5f;
     if (Enemy->EnemyRole == ETheseusEnemy::Boss)
     {
-        for (int32 Particle = 0; Particle < 35; ++Particle) { SpawnEntity(ETheseusEntity::Effect, Enemy->GetActorLocation()); }
         Enemy->Destroy();
         EndRun(true);
         return;
@@ -95,7 +91,6 @@ void ATheseusGameMode::HitEnemy(ATheseusEntity* Enemy, float Damage, ETheseusWea
     const auto Weapon = Enemy->EnemyRole == ETheseusEnemy::Hunter ? ETheseusWeapon::Laser :
         Enemy->EnemyRole == ETheseusEnemy::Bomber ? ETheseusWeapon::Missile : ETheseusWeapon::Blaster;
     if (bSmokeTest || Random.FRand() < DropChance) { SpawnPart(Weapon, Enemy->GetActorLocation()); }
-    for (int32 Particle = 0; Particle < 10; ++Particle) { SpawnEntity(ETheseusEntity::Effect, Enemy->GetActorLocation()); }
     Enemy->Destroy();
 }
 
@@ -107,14 +102,6 @@ void ATheseusGameMode::FireWeapon(ETheseusWeapon Kind, FVector Origin)
         Beam->PlayAnimation(LaserAnimation, 11, 32, FVector2D(24, 600));
         Beam->SetActorRotation(FRotator(0, 180, 0));
         Beam->Lifetime = 11.f / 32.f;
-        const auto Targets = Entities;
-        for (auto Enemy : Targets)
-        {
-            if (!IsValid(Enemy) || Enemy->Kind != ETheseusEntity::Enemy || Enemy->IsActorBeingDestroyed()) { continue; }
-            const FVector Relative = Enemy->GetActorLocation() - Origin;
-            if (Relative.Y >= 0 && Relative.Y <= 600 && FMath::Abs(Relative.X) < Enemy->Radius + 5)
-            { HitEnemy(Enemy, 60, ETheseusWeapon::Laser); }
-        }
     }
     else
     {
@@ -123,7 +110,8 @@ void ATheseusGameMode::FireWeapon(ETheseusWeapon Kind, FVector Origin)
         if (Kind == ETheseusWeapon::Missile)
         {
             Shot->Damage = 90; Shot->Lifetime = 3.f; Shot->Velocity.Y = 260;
-            Shot->PlayAnimation(MissileAnimation, 9, 18, FVector2D(36, 36), true);
+            Shot->PlayAnimation(MissileAnimation, 9, 30, FVector2D(36, 36));
+            UpdateMissile(Shot);
         }
     }
     USoundWave* Sound = Kind == ETheseusWeapon::Laser ? LaserSound.Get() : Kind == ETheseusWeapon::Missile ? MissileSound.Get() : FireSound.Get();
@@ -163,8 +151,8 @@ void ATheseusGameMode::FireEnemyWeapons(ATheseusEntity* Enemy)
             Shot->Velocity = Aim.RotateAngleAxis(Angle, FVector::UpVector);
             if (Family == ETheseusWeapon::Missile)
             {
-                Shot->PlayAnimation(MissileAnimation, 9, 18, FVector2D(36, 36), true);
-                Shot->SetActorRotation(FRotator(0, 180, 0));
+                Shot->PlayAnimation(MissileAnimation, 9, 30, FVector2D(36, 36));
+                UpdateMissile(Shot);
             }
         }
     }

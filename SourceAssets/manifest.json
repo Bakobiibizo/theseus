@@ -299,5 +299,19 @@
     "destination": "/Game/Theseus/Art",
     "original": "Local Theseus art/Sprites/Ships/Missile R.png",
     "sha256": "395c989d54c713ab70d8097189d4494af975eda22e2eada80036f7fec09f0a66"
+  },
+  {
+    "file": "Art/T_MissileFlightAnimation.png",
+    "name": "T_MissileFlightAnimation",
+    "destination": "/Game/Theseus/Art",
+    "original": "Local Theseus art/Particles/Missle-sheet.png",
+    "sha256": "23c7972dce0c61ee0cccb728f22d854c8ab8aad12a2b07964b45587c0b17f260"
+  },
+  {
+    "file": "Art/T_PlayerExhaustAnimation.png",
+    "name": "T_PlayerExhaustAnimation",
+    "destination": "/Game/Theseus/Art",
+    "original": "Local Theseus art/Particles/Blue engine exhaust.png",
+    "sha256": "e307c7754cac21c36e16ad89ecad99842f609af28c5f549bd67d1cebbdf95ecc"
   }
 ]

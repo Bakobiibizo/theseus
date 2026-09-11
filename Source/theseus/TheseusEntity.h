@@ -17,6 +17,7 @@ class THESEUS_API ATheseusEntity : public AActor
     GENERATED_BODY()
 public:
     ATheseusEntity();
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
     void SetVisual(UTexture2D* Texture, float Size, FLinearColor Tint);
     void SetBeam(float Width, float Length, FLinearColor Tint);
     void PlayAnimation(UTexture2D* Texture, int32 Frames, float FramesPerSecond, FVector2D Size, bool Loop = false, int32 Columns = 0);
@@ -35,6 +36,9 @@ public:
     float Age = 0.f;
     float BaseX = 0.f;
     float Damage = 30.f;
+    bool bMissileInFlight = false;
+    TArray<TWeakObjectPtr<ATheseusEntity>> LaserHits;
+    UPROPERTY() TObjectPtr<ATheseusEntity> Exhaust;
     int32 ScoreValue = 100;
     ETheseusWeapon Weapon = ETheseusWeapon::Blaster;
     ETheseusEnemy EnemyRole = ETheseusEnemy::Scout;

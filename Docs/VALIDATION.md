@@ -1,5 +1,18 @@
 # Theseus validation
 
+## Weapon sequences, exhaust, layering and bay collision — 2026-09-11
+
+The authored GIFs were inspected across their timelines and preserved under SourceAssets/Reference with hashes. Missile launch now plays the nine-frame Missle.png once, transitions to the sixteen-frame Missle-sheet.png, and uses Missle Hit.png on impact. The Aseprite source confirms the flight cells are 20x180 at 100 ms/frame. Their baked rocket movement is compensated on a child visual, preserving the independent actor/hitbox position. Player projectile art faces upward; enemy rockets face along their downward course. Laser damage follows the visible growing beam and applies once per target.
+
+Lazer-Hit.png contains an opaque RGB 41 grey background. Its visible pixels exactly match transparent Lazer Hit.png; the latter is retained for rendering without source edits. Missle Hit.png now supplies the base non-laser impact/weapon-loss explosion, while Destroy Ship.png is used for ship destruction. Salvage is at Z=3, normal ship/mount geometry around Z=5–7, impacts at Z=20 and ship destruction at Z=22. Blue exhaust follows the player; red exhaust follows enemy ships and is destroyed with them.
+
+Weapon bays use 12-unit collision circles while equipped. Swept bullets and ship collisions select the first struck circle; laser rectangles also test the bays. A bay hit removes that bay, and an empty bay stops colliding. Central hull hits retain the existing attachment-first damage behavior and brief immunity window. Automatic shield cues are removed; shield assets are reserved for the later shielded-miniboss reward.
+
+Validation: one rules test passed; 64 editor runtime checks and the same 64 packaged runtime checks passed. New checks cover delayed laser impact without repeat damage, launch-to-flight transition with stable actor position, exhaust color/location/cleanup, explosion-over-salvage depth, swept bay collisions, laser/bay overlap, destruction of the exact struck bay, inactive empty-bay collision and absence of automatic shield visuals. Rendered animation comparison found 4,376 changed explosion pixels; four colored-background alpha probes passed. Sprite counts: player 1,275, enemies 967 and 895. Player launch, flight and boss captures were inspected, including the packaged flight capture. All 45 runtime source hashes and both reference GIF hashes match.
+
+Evidence: Saved/Logs/sequence-build.log, sequence-import.log, sequence-editor-test.log, sequence-package.log, sequence-packaged-test.log; Saved/Automation/smoke.json and Rules/index.json; PlayerWeapons.png, PlayerWeaponsFlight.png, Boss.png and effect captures in editor and packaged Saved/Automation folders. Sound, visual pacing and the increased exposed collision area still need human playtesting. The reference GIFs guide this correction; their scrolling planet compositions have not been implemented as gameplay backgrounds.
+
+
 ## Authored sheets, boss animation and player weapon presentation — 2026-09-11
 
 Integrated 16 additional exact PNGs: the 36-frame boss grid, three salvage loops, blaster/laser impacts, three shield cues, weapon assembly, and six left/right attachment sprites. All 43 manifest source hashes match. The boss's Aseprite export JSON is retained alongside its sheet. No original artwork was changed. Docs/SPRITE_ASSETS.md records the inventory and unused alternatives.

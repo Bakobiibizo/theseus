@@ -27,7 +27,14 @@ public:
     void SaveProgress();
     void TogglePause();
     bool IsPlaying() const { return !bTitle && !bPaused && !bGameOver; }
-    void DamagePlayer();
+    void DamagePlayer(int32 WeaponBay = INDEX_NONE, ETheseusWeapon Kind = ETheseusWeapon::Blaster);
+    static constexpr int32 NoPlayerHit = -2;
+    int32 PlayerSegmentHit(FVector Start, FVector End, float Radius) const;
+    int32 PlayerBeamHit(FVector Center, float Width, float Length) const;
+    void UpdatePlayerLaser(ATheseusEntity* Beam);
+    void UpdateMissile(ATheseusEntity* Missile);
+    void SpawnImpact(FVector Position, ETheseusWeapon Kind, float Size = 55.f);
+    void AddEnemyExhaust(ATheseusEntity* Enemy);
     void CollectPart(ETheseusWeapon Kind = ETheseusWeapon::Blaster);
     void FireWeapon(ETheseusWeapon Kind, FVector Origin);
     void HitEnemy(ATheseusEntity* Enemy, float Damage, ETheseusWeapon Kind = ETheseusWeapon::Blaster);
@@ -84,6 +91,8 @@ public:
     UPROPERTY() TObjectPtr<UTexture2D> DestructionAnimation;
     UPROPERTY() TObjectPtr<UTexture2D> LaserAnimation;
     UPROPERTY() TObjectPtr<UTexture2D> MissileAnimation;
+    UPROPERTY() TObjectPtr<UTexture2D> MissileFlightAnimation;
+    UPROPERTY() TObjectPtr<UTexture2D> PlayerExhaustAnimation;
     UPROPERTY() TObjectPtr<UTexture2D> EnemyShotAnimation;
     UPROPERTY() TObjectPtr<UTexture2D> BossLaserAnimation;
     UPROPERTY() TObjectPtr<USoundWave> LaserSound;

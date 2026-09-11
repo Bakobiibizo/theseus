@@ -106,11 +106,11 @@ void ATheseusPawn::MoveInArena(FVector2D Input, float DeltaSeconds)
 void ATheseusPawn::UpdateExhaust()
 {
     auto* Mode = GetWorld()->GetAuthGameMode<ATheseusGameMode>();
-    if (!Mode || !Mode->ExhaustAnimation) { return; }
+    if (!Mode || !Mode->PlayerExhaustAnimation) { return; }
     if (!IsValid(Exhaust) || Exhaust->IsActorBeingDestroyed())
     {
         Exhaust = Mode->SpawnEntity(ETheseusEntity::Effect, GetActorLocation());
-        Exhaust->PlayAnimation(Mode->ExhaustAnimation, 10, 20, FVector2D(18, 18), true);
+        Exhaust->PlayAnimation(Mode->PlayerExhaustAnimation, 10, 20, FVector2D(18, 18), true);
         Exhaust->SetActorRotation(FRotator::ZeroRotator);
         Exhaust->Velocity = FVector::ZeroVector;
         Exhaust->Lifetime = 3600.f;
