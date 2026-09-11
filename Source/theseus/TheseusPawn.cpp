@@ -55,6 +55,7 @@ void ATheseusPawn::BeginPlay()
                 Weapons[Index]->SetMaterial(0, WeaponMaterial);
             }
             Weapons[Index]->SetRelativeLocation(FVector(ATheseusGameMode::WeaponOffset(Index) / .56f, 0, 2));
+            Weapons[Index]->SetRelativeRotation(FRotator(0, 180, 0));
             Weapons[Index]->SetRelativeScale3D(FVector(.8f, .8f, 1.f));
         }
     }
@@ -75,6 +76,7 @@ void ATheseusPawn::RefreshWeapons()
             }
         }
     }
+    UpdateDamageFlash();
 }
 
 void ATheseusPawn::Tick(float DeltaSeconds)
@@ -89,8 +91,19 @@ void ATheseusPawn::Tick(float DeltaSeconds)
     MoveInArena(FVector2D(Direction.X, Direction.Y), DeltaSeconds);
     UpdateExhaust();
     if (PC->IsInputKeyDown(EKeys::SpaceBar) || PC->IsInputKeyDown(EKeys::LeftMouseButton)) { Mode->Fire(); }
+    UpdateDamageFlash();
+}
+
+void ATheseusPawn::UpdateDamageFlash()
+{
+    auto* Mode = GetWorld()->GetAuthGameMode<ATheseusGameMode>();
+    if (!Mode) { return; }
     const bool bVisible = Mode->Invulnerability <= 0.f || FMath::Fmod(Mode->Invulnerability, .16f) < .08f;
     Ship->SetVisibility(bVisible);
+    for (int32 Index = 0; Index < Weapons.Num(); ++Index)
+    {
+        Weapons[Index]->SetVisibility(bVisible && Mode->Loadout.Slots[Index]);
+    }
 }
 
 void ATheseusPawn::MoveInArena(FVector2D Input, float DeltaSeconds)

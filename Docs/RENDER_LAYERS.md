@@ -23,3 +23,5 @@ Tools/audit_sprite_alpha.py checks all 37 shipped PNGs and every declared animat
 Static and animated pixel sprites use texture alpha as the opacity mask; shield assets use translucent alpha, and laser charge uses additive radial opacity. Solid star pixels and the backdrop intentionally use opaque coverage. The rendered explosion regression checks transparent corners against a colored backing, while the laser-charge regression checks the compact glow and absence of a rectangular warning bar.
 
 The title and pause menus show the complete keyboard/mouse map, including menu-only restart and quit restrictions.
+
+Player weapon mounts rotate 180 degrees. Hull and equipped mounts share the same damage-flash visibility phase; empty or destroyed bays stay hidden, including when a pickup refreshes the loadout mid-flash.

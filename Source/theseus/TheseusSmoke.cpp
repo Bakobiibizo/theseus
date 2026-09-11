@@ -258,6 +258,20 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
         CheckSmoke(Hull == 0 && bGameOver, TEXT("Active boss beam destroys an unprotected one-HP ship"));
         RestartRun();
         // A stable rendered scene is left briefly for screenshot verification.
+        bool MountFacing = true;
+        for (auto Mount : Player->Weapons) { MountFacing &= FMath::IsNearlyEqual(FMath::Abs(Mount->GetRelativeRotation().Yaw), 180.f); }
+        CheckSmoke(MountFacing, TEXT("All mounted weapons face 180 degrees from their original orientation"));
+        const float SavedInvulnerability = Invulnerability;
+        Invulnerability = .12f; Player->RefreshWeapons();
+        bool HiddenMounts = true;
+        for (auto Mount : Player->Weapons) { HiddenMounts &= !Mount->IsVisible(); }
+        CheckSmoke(!Player->Ship->IsVisible() && HiddenMounts, TEXT("Hull and mounted weapons share the hidden flash phase even during refresh"));
+        Invulnerability = .04f; Player->UpdateDamageFlash();
+        bool VisibleMounts = true;
+        for (int32 Index = 0; Index < Player->Weapons.Num(); ++Index)
+        { VisibleMounts &= Player->Weapons[Index]->IsVisible() == Loadout.Slots[Index]; }
+        CheckSmoke(Player->Ship->IsVisible() && VisibleMounts, TEXT("Flash restores only equipped weapons with the hull"));
+        Invulnerability = SavedInvulnerability; Player->UpdateDamageFlash();
         Player->UpdateExhaust();
         CollectPart(); CollectPart(); CollectPart(); CollectPart();
         SpawnEntity(ETheseusEntity::Enemy, FVector(-180, 170, 5))->Velocity = FVector::ZeroVector;

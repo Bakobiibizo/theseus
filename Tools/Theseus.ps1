@@ -5,7 +5,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $AudioFlag = if ($EnableAudio) { '' } else { '-nosound' }
-$MinimumChecks = if ($EnableAudio) { 97 } else { 94 }
+$MinimumChecks = if ($EnableAudio) { 100 } else { 97 }
 $ProjectRoot = Split-Path $PSScriptRoot -Parent
 $ProjectFile = Join-Path $ProjectRoot 'theseus.uproject'
 $Editor = Join-Path $EngineRoot 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'

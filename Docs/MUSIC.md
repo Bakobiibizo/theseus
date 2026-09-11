@@ -6,4 +6,4 @@ The pairs are joined at their original sample boundaries, without resampling, si
 
 Menu-to-game and game-to-boss transitions crossfade for 0.6 seconds. Results use a 0.25-second crossfade. Pause freezes both active and fading music; mute controls both. Replay starts the wave arrangement from its beginning and cleans up any previous transition. Music keeps its existing 20% volume multiplier; effects retain their own levels.
 
-For audio-device checks, run Tools/Theseus.ps1 Test -EnableAudio and Tools/Theseus.ps1 PackagedTest -EnableAudio. These require 97 runtime checks including actual component playback and pause/resume. Default silent automation requires 94 checks. Human listening remains necessary to judge the original loop joins, section transitions and mix during combat.
+For audio-device checks, run Tools/Theseus.ps1 Test -EnableAudio and Tools/Theseus.ps1 PackagedTest -EnableAudio. These require 100 runtime checks including actual component playback and pause/resume. Default silent automation requires 97 checks. Human listening remains necessary to judge the original loop joins, section transitions and mix during combat.

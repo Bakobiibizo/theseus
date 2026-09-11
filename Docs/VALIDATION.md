@@ -1,4 +1,9 @@
 # Theseus validation
+## Mounted weapon orientation and shared hit flash - 2026-09-11
+
+Rotated all four player mount visuals by 180 degrees. Centralized damage visibility so hull and equipped weapons share the same flash phase, including loadout refreshes during damage immunity. Unequipped mounts remain hidden. Projectile orientation and collision positions are unchanged.
+
+Editor rules and all 100 audio-enabled editor/runtime checks passed. Packaging succeeded and all 100 packaged checks passed, including new mount rotation and hidden/visible flash assertions. Existing render checks remain passing. The equipped-player capture was inspected. Evidence: Saved/Logs/mount-editor-test.log, mount-package.log, mount-packaged-test.log and fresh editor/packaged Saved/Automation/smoke.json. Ready for human visual confirmation.
 ## Alpha audit, world depth and control map - 2026-09-11
 
 Audited all 37 shipped PNGs and their declared animation frames: all RGBA, with transparent pixels in every foreground frame. The full-screen background remains intentionally opaque. No source pixels changed. Existing sprite material graphs route texture alpha to opacity masks; shields use translucent alpha and laser charge uses additive radial opacity.

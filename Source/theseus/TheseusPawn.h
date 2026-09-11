@@ -13,6 +13,7 @@ public:
     virtual void BeginPlay() override;
     virtual void Tick(float DeltaSeconds) override;
     void RefreshWeapons();
+    void UpdateDamageFlash();
     void MoveInArena(FVector2D Input, float DeltaSeconds);
     void UpdateExhaust();
     void StopExhaust();
