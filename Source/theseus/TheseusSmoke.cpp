@@ -168,8 +168,8 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
         auto* Grey = SpawnEnemy(ETheseusEnemy::Scout, FVector(0, 200, 5), 1, ETheseusPattern::Fan);
         FireEnemyWeapons(Grey);
         int32 BlasterShots = 0;
-        for (auto Entity : Entities) { if (Entity->Kind == ETheseusEntity::EnemyShot && Entity->Weapon == ETheseusWeapon::Blaster) { ++BlasterShots; } }
-        CheckSmoke(BlasterShots == 3, TEXT("Grey fan variant fires three blaster shots"));
+        for (auto Entity : Entities) { if (Entity->Kind == ETheseusEntity::EnemyShot && Entity->Weapon == ETheseusWeapon::Blaster && FMath::IsNearlyEqual(FMath::Abs(Entity->GetActorRotation().Yaw), 180.f)) { ++BlasterShots; } }
+        CheckSmoke(BlasterShots == 3, TEXT("Grey fan variant fires three blaster shots with corrected facing"));
         auto* Heavy = SpawnEnemy(ETheseusEnemy::Hunter, FVector(0, 200, 5), 4);
         FireEnemyWeapons(Heavy);
         int32 LaserLanes = 0;
@@ -366,7 +366,7 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
         }
         CheckSmoke(Entities.ContainsByPredicate([](const auto& Entity) {
             return Entity->Kind == ETheseusEntity::PlayerShot && Entity->Weapon == ETheseusWeapon::Blaster &&
-                FMath::IsNearlyZero(Entity->GetActorRotation().Yaw);
+                FMath::IsNearlyEqual(FMath::Abs(Entity->GetActorRotation().Yaw), 180.f);
         }), TEXT("Player blaster uses the corrected sprite orientation"));
         CheckSmoke(Rockets == 2 && Lasers == 2, TEXT("Normal player fire launches both equipped animated weapon families"));
         SmokeTime = 0; SmokeStage = 21;

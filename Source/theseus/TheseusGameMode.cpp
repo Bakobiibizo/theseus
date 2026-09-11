@@ -168,13 +168,14 @@ ATheseusEntity* ATheseusGameMode::SpawnEntity(ETheseusEntity Kind, FVector Posit
         Entity->FireCountdown = Random.FRandRange(1.2f, 2.8f);
         break;
     case ETheseusEntity::PlayerShot:
-        Entity->SetActorRotation(FRotator::ZeroRotator);
+        Entity->SetActorRotation(FRotator(0, 180, 0));
         Entity->PlayAnimation(ShotTexture, 6, 24, FVector2D(16.f * 4.f / 7.f, 16), true);
         Entity->Velocity.Y = 700;
         Entity->Radius = 5;
         Entity->Lifetime = 1.6f;
         break;
     case ETheseusEntity::EnemyShot:
+        Entity->SetActorRotation(FRotator(0, 180, 0));
         Entity->PlayAnimation(EnemyShotAnimation, 6, 24, FVector2D(18.f * 4.f / 7.f, 18), true);
         Entity->Velocity.Y = -220;
         Entity->Radius = 6;

@@ -1,5 +1,12 @@
 # Theseus validation
 
+## Both blaster sprites flipped — 2026-09-11
+
+Applied the latest human correction: player and enemy blaster projectiles are each rotated 180 degrees from the previous playable build. This also covers boss blaster volleys. Updated the existing orientation assertions to match. Movement, collision, weapon sequences, exhaust and laser charge behavior are unchanged.
+
+Editor rules and all 67 editor/runtime checks passed. The Windows package built successfully and passed the same 67 runtime checks, including existing animation, alpha and muzzle-glow render checks. Evidence: Saved/Logs/blaster-editor-test.log, blaster-package.log, blaster-packaged-test.log and the fresh editor/packaged Saved/Automation reports. Human confirmation of sprite facing remains the next playtest step.
+
+
 ## Player orientation and muzzle charge glow — 2026-09-11
 
 Flipped the player blue exhaust and base blaster sprites according to the human playtest. Missile and laser orientations are unchanged. Replaced full-length laser warning bars and active lane borders with an additive radial muzzle glow: blue on hunters, red on the Warden. It grows from 14 to 24 units and brightens during the existing charge interval. The charge visual returns to the beam center when firing begins. Hunters hold their firing position through the volley; the boss retains its existing movement lock. Damage delay remains 0.95 seconds.
