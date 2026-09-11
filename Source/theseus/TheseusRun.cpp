@@ -71,7 +71,7 @@ void ATheseusGameMode::AdvanceRun(float DeltaSeconds)
         Boss = SpawnEnemy(ETheseusEnemy::Boss, FVector(0, 120, 5));
         Boss->Health = BossMaxHealth; Boss->Radius = 65;
         Boss->Velocity = FVector::ZeroVector; Boss->Lifetime = 3600;
-        Boss->SetVisual(BomberTexture, 170, FLinearColor(1.f, .65f, .6f));
+        Boss->SetVisual(BossTexture, 170, FLinearColor::White);
         Boss->FireCountdown = 3.f;
         Hull = FMath::Min(3, Hull + 1);
         Invulnerability = 3.f;

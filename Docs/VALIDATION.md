@@ -51,6 +51,14 @@ Keyboard/mouse feel in an interactive session, sound balance, readability during
 
 ## Arcade candidate, 2026-09-11
 
+### Dedicated boss art follow-up
+
+Replaced the enlarged enemy placeholder with project-authored `T_Boss.png` (170×170 RGBA). Display size remains 170 units, collision radius 65; the material uses white tint and nearest-neighbor sampling. Vectorizer's current local pixel CLI imported the unchanged PNG into `SourceAssets/Pixel/T_Boss.json` and verified canonical RGBA equality: nine colours, 15,407 visible pixels, 2,029 blocks, zero mismatched pixels. See `Docs/PIXEL_ART.md` for the editing workflow.
+
+Editor and packaged runtime each passed all 33 checks after the replacement, including loading the dedicated boss texture. Fresh boss captures were inspected in both runtime paths. All 20 source-manifest hashes match their files. Logs: `boss-art-build.log`, `boss-art-import.log`, `boss-art-editor-test.log`, `boss-art-package.log`, `boss-art-packaged-test.log` under Saved/Logs. Packaging recovered automatically from a transient local Zen connection failure and exited successfully. Human arcade balance review remains pending.
+
+### Initial arcade candidate
+
 Final candidate verified: native editor/game builds and Windows packaging succeeded; the rules test passed (1 succeeded, 0 failed); editor and packaged runtime each passed all 33 checks. Fresh gameplay/title/boss/victory captures from both paths were inspected. Both gameplay captures passed visibility checks with 942 player, 967 left-enemy and 895 right-enemy pixels. Final command logs are `Saved/Logs/arcade-editor-test.log`, `arcade-package.log` and `arcade-packaged-test.log`. A final-score guard prevents remaining splash hits from changing the result after victory has saved it.
 
 Implemented three typed weapons and enemy roles, four 65-second sectors, a two-phase Warden boss, warning lanes, title/pause/result/replay controls, local best score and audio persistence, and recovered background/explosion/exhaust art. Original ending/defeat audio now replaces the combat loop at the result screen. The Warden uses an enlarged existing enemy sprite pending dedicated artwork.

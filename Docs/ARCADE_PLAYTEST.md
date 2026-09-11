@@ -30,7 +30,7 @@ The 5–8 minute duration is a design target. Sectors take 4:20; boss duration d
 
 The additional local Theseus art archive contains ship combinations, editable Aseprite/Clip Studio files, particles, shield animations, health bars and planet backgrounds. This build incorporates the unchanged planet backdrop, one explosion frame and one exhaust frame. SourceAssets records portable copies and hashes; the external archive is not required to play or reimport.
 
-The Warden uses the original 16×16 missile-enemy sprite enlarged to a 170×170-unit plane. Its collision radius is 65 units. Dedicated boss artwork and full particle animation remain presentation improvements, not restored original features.
+The Warden uses the dedicated `SourceAssets/Art/T_Boss.png`, a 170×170 RGBA sprite displayed on a 170×170-unit plane with its original colours. Its collision radius remains 65 units. `SourceAssets/Pixel/T_Boss.json` is an exact editable cell/block representation produced by Vectorizer. Full particle animation remains a presentation improvement, not a restored original feature.
 
 ## Automation boundary
 

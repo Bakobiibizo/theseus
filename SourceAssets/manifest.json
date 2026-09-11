@@ -131,5 +131,12 @@
     "destination": "/Game/Theseus/Art",
     "original": "Local Theseus art/Particles/Red engine exhaussinglet4.png",
     "sha256": "d176fc67fd879592c836b8a442f95ccefcbf96a1ef468c940258b5ef783b334d"
+  },
+  {
+    "file": "Art/T_Boss.png",
+    "name": "T_Boss",
+    "destination": "/Game/Theseus/Art",
+    "original": "Project-authored/T_Boss.png",
+    "sha256": "05c0b9c10832af3ba0c17994f119f3471f8dbe7898e74085022c8925cfd29e82"
   }
 ]

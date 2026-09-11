@@ -50,5 +50,14 @@ for original, name in external:
                          'destination': '/Game/Theseus/Art',
                          'original': 'Local Theseus art/' + original,
                          'sha256': hashlib.sha256(destination.read_bytes()).hexdigest()})
+# Authored directly in this project; never replace it from the old art archive.
+for name in ('T_Boss',):
+    authored = root / 'SourceAssets' / 'Art' / (name + '.png')
+    if not authored.is_file():
+        raise FileNotFoundError(f'Required project-authored sprite is missing: {authored}')
+    manifest.append({'file': 'Art/' + authored.name, 'name': name,
+                     'destination': '/Game/Theseus/Art',
+                     'original': 'Project-authored/' + authored.name,
+                     'sha256': hashlib.sha256(authored.read_bytes()).hexdigest()})
 (root / "SourceAssets" / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
 print(f"Copied {len(manifest)} unchanged source assets.")

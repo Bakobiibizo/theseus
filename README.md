@@ -34,4 +34,4 @@ The Package action builds both native targets before cooking and outputs `Builds
 
 `SourceAssets/manifest.json` records the unchanged original source files and hashes. Existing imported `.uasset` files are included so ordinary play does not need the neighboring Unity repository or the import tools.
 
-The current build has three weapons, three enemy roles, four sectors, a two-phase boss, victory/defeat/replay, and locally saved best score and audio preference. The Warden currently reuses an enlarged original enemy sprite. Difficulty, sound balance and the intended 5–8 minute duration still need a full human playtest. This is a complete arcade-loop candidate, not a claim of release certification.
+The current build has three weapons, three enemy roles, four sectors, a two-phase boss, victory/defeat/replay, and locally saved best score and audio preference. The Warden uses a dedicated 170×170 pixel sprite, with an exact editable Vectorizer document in SourceAssets/Pixel. Difficulty, sound balance and the intended 5–8 minute duration still need a full human playtest. This is a complete arcade-loop candidate, not a claim of release certification.

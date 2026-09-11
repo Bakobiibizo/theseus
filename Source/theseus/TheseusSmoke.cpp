@@ -92,7 +92,7 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
         CheckSmoke(bGameOver && Hull == 0, TEXT("Three hull hits end run"));
         RestartRun();
         CheckSmoke(!bGameOver && Hull == 3 && Kills == 0 && Loadout.Count() == 0 && Entities.IsEmpty(), TEXT("Restart clears run state"));
-        CheckSmoke(LaserPartTexture && MissilePartTexture && HunterTexture && BomberTexture && LaserSound && MissileSound && EndingSound && DefeatSound && BackgroundTexture && ExplosionTexture && ExhaustTexture, TEXT("Weapon variety and recovered presentation assets load"));
+        CheckSmoke(LaserPartTexture && MissilePartTexture && HunterTexture && BomberTexture && BossTexture && LaserSound && MissileSound && EndingSound && DefeatSound && BackgroundTexture && ExplosionTexture && ExhaustTexture, TEXT("Weapon variety and authored presentation assets load"));
         auto* Near = SpawnEnemy(ETheseusEnemy::Hunter, FVector(0, -30, 5));
         auto* Far = SpawnEnemy(ETheseusEnemy::Bomber, FVector(0, 100, 5));
         auto* Outside = SpawnEnemy(ETheseusEnemy::Scout, FVector(160, 100, 5));

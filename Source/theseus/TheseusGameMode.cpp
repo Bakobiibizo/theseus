@@ -38,6 +38,7 @@ void ATheseusGameMode::BeginPlay()
     MissilePartTexture = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_MissilePart.T_MissilePart"));
     HunterTexture = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_Hunter.T_Hunter"));
     BomberTexture = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_Bomber.T_Bomber"));
+    BossTexture = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_Boss.T_Boss"));
     BackgroundTexture = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_PlanetBackground.T_PlanetBackground"));
     ExplosionTexture = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_Explosion.T_Explosion"));
     ExhaustTexture = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_Exhaust.T_Exhaust"));

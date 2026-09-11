@@ -55,6 +55,7 @@ public:
     UPROPERTY() TObjectPtr<UTexture2D> MissilePartTexture;
     UPROPERTY() TObjectPtr<UTexture2D> HunterTexture;
     UPROPERTY() TObjectPtr<UTexture2D> BomberTexture;
+    UPROPERTY() TObjectPtr<UTexture2D> BossTexture;
     UPROPERTY() TObjectPtr<UTexture2D> BackgroundTexture;
     UPROPERTY() TObjectPtr<UTexture2D> ExplosionTexture;
     UPROPERTY() TObjectPtr<UTexture2D> ExhaustTexture;
