@@ -1,0 +1,93 @@
+"""Run in UnrealEditor-Cmd with -run=pythonscript -script=<this file>.
+
+Safe to repeat: imports update their known assets; existing maps/materials are preserved.
+The checked-in SourceAssets folder makes the project independent of the Unity clone.
+"""
+import json
+from pathlib import Path
+import unreal
+
+root = Path(unreal.Paths.project_dir())
+manifest = json.loads((root / "SourceAssets" / "manifest.json").read_text())
+asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+imported = []
+for entry in manifest:
+    task = unreal.AssetImportTask()
+    task.filename = str(root / "SourceAssets" / entry["file"])
+    task.destination_path = entry["destination"]
+    task.destination_name = entry["name"]
+    task.automated = True
+    task.replace_existing = True
+    task.save = True
+    asset_tools.import_asset_tasks([task])
+    asset_path = entry["destination"] + "/" + entry["name"]
+    asset = unreal.load_asset(asset_path)
+    if not asset:
+        raise RuntimeError("Import failed: " + asset_path)
+    if isinstance(asset, unreal.Texture2D):
+        asset.set_editor_property("filter", unreal.TextureFilter.TF_NEAREST)
+        asset.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+        asset.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON)
+        asset.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_PIXELS2D)
+    if entry["name"] == "S_Music":
+        asset.set_editor_property("looping", True)
+    unreal.EditorAssetLibrary.save_loaded_asset(asset)
+    imported.append(asset_path)
+
+material_path = "/Game/Theseus/Art/M_Sprite"
+if not unreal.EditorAssetLibrary.does_asset_exist(material_path):
+    material = asset_tools.create_asset("M_Sprite", "/Game/Theseus/Art", unreal.Material, unreal.MaterialFactoryNew())
+    material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    material.set_editor_property("two_sided", True)
+    edit = unreal.MaterialEditingLibrary
+    texture = edit.create_material_expression(material, unreal.MaterialExpressionTextureSampleParameter2D, -500, 0)
+    texture.set_editor_property("parameter_name", "Sprite")
+    texture.set_editor_property("texture", unreal.load_asset("/Game/Theseus/Art/T_Player"))
+    uv = edit.create_material_expression(material, unreal.MaterialExpressionTextureCoordinate, -1000, -300)
+    span = edit.create_material_expression(material, unreal.MaterialExpressionScalarParameter, -1300, -150)
+    span.set_editor_property("parameter_name", "USpan")
+    span.set_editor_property("default_value", 1.0)
+    one = edit.create_material_expression(material, unreal.MaterialExpressionConstant, -1300, -50)
+    one.set_editor_property("r", 1.0)
+    pair = edit.create_material_expression(material, unreal.MaterialExpressionAppendVector, -1000, -100)
+    edit.connect_material_expressions(span, "", pair, "A")
+    edit.connect_material_expressions(one, "", pair, "B")
+    uv_scale = edit.create_material_expression(material, unreal.MaterialExpressionMultiply, -750, -200)
+    edit.connect_material_expressions(uv, "", uv_scale, "A")
+    edit.connect_material_expressions(pair, "", uv_scale, "B")
+    edit.connect_material_expressions(uv_scale, "", texture, "UVs")
+    tint = edit.create_material_expression(material, unreal.MaterialExpressionVectorParameter, -500, 250)
+    tint.set_editor_property("parameter_name", "Tint")
+    tint.set_editor_property("default_value", unreal.LinearColor(1, 1, 1, 1))
+    multiply = edit.create_material_expression(material, unreal.MaterialExpressionMultiply, -200, 0)
+    edit.connect_material_expressions(texture, "RGB", multiply, "A")
+    edit.connect_material_expressions(tint, "RGB", multiply, "B")
+    edit.connect_material_property(multiply, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    edit.connect_material_property(texture, "A", unreal.MaterialProperty.MP_OPACITY_MASK)
+    edit.recompile_material(material)
+    unreal.EditorAssetLibrary.save_loaded_asset(material)
+
+# Blueprint exposes the native tuning values in an inspectable editor asset.
+bp_path = "/Game/Theseus/Blueprints/BP_TheseusGameMode"
+if not unreal.EditorAssetLibrary.does_asset_exist(bp_path):
+    factory = unreal.BlueprintFactory()
+    factory.set_editor_property("parent_class", unreal.load_class(None, "/Script/theseus.TheseusGameMode"))
+    blueprint = asset_tools.create_asset("BP_TheseusGameMode", "/Game/Theseus/Blueprints", unreal.Blueprint, factory)
+    unreal.EditorAssetLibrary.save_loaded_asset(blueprint)
+
+map_path = "/Game/Theseus/Maps/Arena"
+if not unreal.EditorAssetLibrary.does_asset_exist(map_path):
+    subsystem = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+    if not subsystem.new_level(map_path):
+        raise RuntimeError("Cannot create arena map")
+    world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+    world.get_world_settings().set_editor_property("default_game_mode", unreal.load_class(None, bp_path + ".BP_TheseusGameMode_C"))
+    if not subsystem.save_current_level():
+        raise RuntimeError("Cannot save arena map")
+
+unreal.EditorAssetLibrary.save_directory("/Game/Theseus", only_if_is_dirty=True, recursive=True)
+report = root / "Saved" / "Automation" / "import.json"
+report.parent.mkdir(parents=True, exist_ok=True)
+report.write_text(json.dumps({"imported": imported, "map": map_path, "material": material_path}, indent=2))
+unreal.log("THESEUS_IMPORT PASS: " + str(len(imported)) + " assets")

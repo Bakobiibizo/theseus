@@ -1,0 +1,58 @@
+[
+  {
+    "file": "Art/T_Player.png",
+    "name": "T_Player",
+    "destination": "/Game/Theseus/Art",
+    "original": "Art/Ships/Player Ship16.png",
+    "sha256": "5ca3c4a87f95683fa9c2cbcf85033e47bc37c7bd7e799f14d035294fe5c1dd6f"
+  },
+  {
+    "file": "Art/T_Enemy.png",
+    "name": "T_Enemy",
+    "destination": "/Game/Theseus/Art",
+    "original": "Art/Ships/Enemy Ship.png",
+    "sha256": "f12a1a15356285a93e74bac5f641ecbc7dcf58e4169e0518dbbb41dd721d4be3"
+  },
+  {
+    "file": "Art/T_Part.png",
+    "name": "T_Part",
+    "destination": "/Game/Theseus/Art",
+    "original": "Resources/BlasterL.png",
+    "sha256": "be37745b4eb11e8681d0cbce660a9ffdfbceae6ff1cb6f59bc316f8a52bcc0a6"
+  },
+  {
+    "file": "Art/T_Shot.png",
+    "name": "T_Shot",
+    "destination": "/Game/Theseus/Art",
+    "original": "Art/Particles/weapon fire-sheet.png",
+    "sha256": "4cd257289f203474d6c82307a1d48d58b0ddbd9c924f02ea0cfb4de778ea404f"
+  },
+  {
+    "file": "Audio/S_Fire.wav",
+    "name": "S_Fire",
+    "destination": "/Game/Theseus/Audio",
+    "original": "Music/Fire Machine Gun.wav",
+    "sha256": "f361d509c5f659f0673ffbc6e4ed5042dc4ab219e0a7b372e4fee874e718a7e4"
+  },
+  {
+    "file": "Audio/S_Hit.wav",
+    "name": "S_Hit",
+    "destination": "/Game/Theseus/Audio",
+    "original": "Music/Hit Machine Gun.wav",
+    "sha256": "a3fa175d193489c046122a9bd20d9e6edde4d3c8546aca4d0242165c2b53d290"
+  },
+  {
+    "file": "Audio/S_Pickup.wav",
+    "name": "S_Pickup",
+    "destination": "/Game/Theseus/Audio",
+    "original": "Music/Part Pick Up.wav",
+    "sha256": "a52299dba0333bec8e4b4ae8a62b2bb4fa970da7ed5fa530188d08bb69b258b3"
+  },
+  {
+    "file": "Audio/S_Music.wav",
+    "name": "S_Music",
+    "destination": "/Game/Theseus/Audio",
+    "original": "Music/Main Loop 1.wav",
+    "sha256": "b7b5ca23bd19696881405a5f91bcdfe6144e163fd917c60f9595181439a1faa0"
+  }
+]

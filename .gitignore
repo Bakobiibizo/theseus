@@ -1,0 +1,12 @@
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+.idea/
+*.sln
+*.suo
+.ldgr/
+.pi/
+Builds/
+Build/**/FileOpenOrder/
