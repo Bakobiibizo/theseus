@@ -15,7 +15,7 @@ The Unity sources remain untouched in the neighboring SpaceFireJam checkout. Sel
 1. Restart the editor after the initial C++ conversion, then open theseus.uproject.
 2. The startup map is Content/Theseus/Maps/Arena. Press Play and click the viewport to capture input.
 3. WASD or arrows move. Hold Space or left mouse to fire. R restarts; M toggles audio. Escape stops PIE or exits the standalone game.
-4. Destroy enemies and approach their dropped parts. Two parts assemble one attachment. A hit removes an attachment before damaging the hull. After three unprotected hits, press R for another run.
+4. Destroy enemies and approach their dropped parts. Two parts assemble one attachment. A hit removes an attachment before damaging the hull. Lost attachments do not drop salvage or trigger an automatic rebuild; another enemy pickup is needed to trigger assembly, including when a spare pair is stored. After three unprotected hits, press R for another run.
 
 Report whether the movement feels controllable, enemies and bullets are readable, collection makes sense, and sound levels are comfortable. Also report the first confusing or broken thing, with a screenshot if useful. Automated checks do not establish that the game is enjoyable.
 

@@ -39,7 +39,7 @@ switch ($Action) {
         $Capture = Get-Item (Join-Path $ProjectRoot 'Saved\Automation\Theseus.png')
         if ($ReportFile.LastWriteTime -lt $Started -or $Capture.LastWriteTime -lt $Started) { throw 'Smoke evidence is stale' }
         $Report = Get-Content $ReportFile.FullName -Raw | ConvertFrom-Json
-        if (!$Report.passed -or $Report.checks -lt 13) { throw 'Gameplay smoke failed or is incomplete' }
+        if (!$Report.passed -or $Report.checks -lt 17) { throw 'Gameplay smoke failed or is incomplete' }
         python (Join-Path $PSScriptRoot 'verify_capture.py') $Capture.FullName
         if ($LASTEXITCODE -ne 0) { throw 'Sprite visibility check failed' }
     }
@@ -59,7 +59,7 @@ switch ($Action) {
         $Capture = Get-Item (Join-Path $GameRoot 'Saved\Automation\Theseus.png')
         if ($ReportFile.LastWriteTime -lt $Started -or $Capture.LastWriteTime -lt $Started) { throw 'Packaged evidence is stale' }
         $Report = Get-Content $ReportFile.FullName -Raw | ConvertFrom-Json
-        if (!$Report.passed -or $Report.checks -lt 13) { throw 'Packaged gameplay smoke failed or is incomplete' }
+        if (!$Report.passed -or $Report.checks -lt 17) { throw 'Packaged gameplay smoke failed or is incomplete' }
         python (Join-Path $PSScriptRoot 'verify_capture.py') $Capture.FullName
         if ($LASTEXITCODE -ne 0) { throw 'Packaged sprite visibility check failed' }
     }

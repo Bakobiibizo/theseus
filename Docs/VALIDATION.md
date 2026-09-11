@@ -1,5 +1,15 @@
 # First playable validation
 
+## Playtest and weapon-loss fix — 2026-09-11
+
+Human playtest confirmed audible music, full movement, firing, part collection, multiple weapons firing, projectile collision, ship-to-ship collision and complete ship destruction. The reported defect was immediate weapon repair from a part spawned by damage.
+
+Damage no longer creates salvage or triggers assembly from a stored pair. A subsequent enemy pickup is required to trigger rebuilding. The regression uses two installed weapons and one spare part, checks that no salvage is created, waits beyond the pickup/immunity window, and separately checks a full stored pair.
+
+Before the fix, the regression produced three failed assertions covering dropped salvage, delayed self-repair and reserve auto-repair. The failing Unreal run still returned process code 0; the test tooling also checks the JSON outcome and assertion count, so this cannot be mistaken for a passing test. After the fix, editor and packaged runtime checks cover 17 assertions. See `Saved/Logs/damage-before.log`, `damage-validation.log` and `damage-package-validation.log` for this iteration.
+
+## Initial baseline
+
 Validated on 2026-09-10 with Unreal Engine 5.8.2, Windows, Development configuration.
 
 ## Verified

@@ -59,16 +59,34 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
         const int32 Before = Entities.Num();
         Fire();
         CheckSmoke(Entities.Num() == Before + 2, TEXT("Installed weapon adds a projectile"));
+        // Reproduce the reported case: multiple weapons and one spare part.
+        CollectPart(); CollectPart(); CollectPart();
         SpawnEntity(ETheseusEntity::EnemyShot, Player->GetActorLocation());
         SmokeStage = 4;
     }
-    else if (SmokeStage == 4 && Loadout.Count() == 0)
+    else if (SmokeStage == 4 && Loadout.Count() == 1)
     {
         CheckSmoke(Hull == 3, TEXT("Attachment absorbs hit before hull"));
+        const bool HasSalvage = Entities.ContainsByPredicate([](const auto& Entity)
+        { return IsValid(Entity) && !Entity->IsActorBeingDestroyed() && Entity->Kind == ETheseusEntity::Salvage; });
+        CheckSmoke(!HasSalvage, TEXT("Destroyed player weapon creates no collectible salvage"));
+        CheckSmoke(Loadout.Parts == 1, TEXT("Weapon damage preserves existing spare parts"));
         DamagePlayer();
         CheckSmoke(Hull == 3, TEXT("Damage grace period prevents repeated hit"));
+        SmokeStage = 7;
+        SmokeTime = 0;
+    }
+    else if (SmokeStage == 7 && SmokeTime > 1.5f)
+    {
+        CheckSmoke(Loadout.Count() == 1 && Loadout.Parts == 1, TEXT("Lost weapon stays lost after the pickup and immunity windows"));
+        for (int32 Part = 0; Part < 9; ++Part) { CollectPart(); }
+        Invulnerability = 0;
+        DamagePlayer();
+        CheckSmoke(Loadout.Count() == 3 && Loadout.Parts == 2, TEXT("Stored reserve does not auto-repair weapon damage"));
         for (auto Entity : Entities) { if (IsValid(Entity)) { Entity->Destroy(); } }
         Entities.Empty();
+        Loadout = FTheseusLoadout();
+        Player->RefreshWeapons();
         for (int32 Hit = 0; Hit < 3; ++Hit) { Invulnerability = 0; DamagePlayer(); }
         CheckSmoke(bGameOver && Hull == 0, TEXT("Three hull hits end run"));
         RestartRun();

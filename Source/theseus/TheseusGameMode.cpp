@@ -157,9 +157,8 @@ void ATheseusGameMode::DamagePlayer()
     if (Loadout.LoseOuterWeapon())
     {
         Toast = TEXT("WEAPON LOST / KEEP THE HULL ALIVE");
-        // A lost attachment becomes a recoverable part, not a free complete weapon.
-        SpawnEntity(ETheseusEntity::Salvage, Player->GetActorLocation() + FVector(0, 65, 1));
-        Loadout.Install();
+        // Damage must leave an empty slot. Only a subsequent enemy pickup can
+        // trigger assembly; don't mint salvage or spend the reserve here.
         Player->RefreshWeapons();
     }
     else
