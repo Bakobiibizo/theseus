@@ -6,9 +6,7 @@
 void ATheseusGameMode::SpawnImpact(FVector Position, ETheseusWeapon Kind, float Size)
 {
     auto* Impact = SpawnEntity(ETheseusEntity::Effect, Position);
-    if (Kind == ETheseusWeapon::Laser)
-    { Impact->PlayAnimation(LaserImpactAnimation, 8, 16, FVector2D(Size, Size)); }
-    else { Impact->PlayAnimation(ImpactAnimation, 11, 22, FVector2D(Size, Size)); }
+    Impact->PlayAnimation(ImpactAnimation, 11, 22, FVector2D(Size, Size));
     Impact->SetActorRotation(FRotator(0, 180, 0));
     Impact->Velocity = FVector::ZeroVector; Impact->Lifetime = .5f;
 }
@@ -40,7 +38,7 @@ void ATheseusGameMode::AddEnemyExhaust(ATheseusEntity* Enemy)
     Exhaust->SetActorRotation(FRotator(0, 180, 0));
     const float Offset = Enemy->EnemyRole == ETheseusEnemy::Boss ? 82.f :
         Enemy->EnemyRole == ETheseusEnemy::Bomber ? 36.f : 29.f;
-    Exhaust->SetActorLocation(Enemy->GetActorLocation() + FVector(0, Offset, -1));
+    Exhaust->SetActorLocation(Enemy->GetActorLocation() + FVector(0, Offset, 5));
     Exhaust->Velocity = FVector::ZeroVector; Exhaust->Lifetime = 3600;
     Exhaust->AttachToActor(Enemy, FAttachmentTransformRules::KeepWorldTransform);
     Enemy->Exhaust = Exhaust;

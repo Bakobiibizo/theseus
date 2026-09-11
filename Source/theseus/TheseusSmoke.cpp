@@ -450,6 +450,26 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
                 Entity->AnimationMaterial->K2_GetTextureParameterValue(TEXT("Sprite")) == ImpactAnimation &&
                 Entity->GetActorLocation().Z > Salvage->GetActorLocation().Z;
         }), TEXT("Base missile-hit explosion draws above weapon parts"));
+        CheckSmoke(Enemy->Exhaust->GetActorLocation().Z > Enemy->GetActorLocation().Z + 2,
+            TEXT("Enemy exhaust draws above ships and mounted weapons"));
+        SpawnImpact(Enemy->GetActorLocation(), ETheseusWeapon::Laser);
+        CheckSmoke(Entities.Last()->AnimationMaterial->K2_GetTextureParameterValue(TEXT("Sprite")) == ImpactAnimation &&
+            FMath::IsNearlyEqual(Entities.Last()->AnimationMaterial->K2_GetScalarParameterValue(TEXT("USpan")), 1.f / 11.f), TEXT("Laser hits use the regular impact sequence"));
+        bool ParticleLayers = true;
+        for (auto Kind : {ETheseusEntity::PlayerShot, ETheseusEntity::EnemyShot, ETheseusEntity::LaserBeam, ETheseusEntity::Telegraph})
+        {
+            auto* Particle = SpawnEntity(Kind, FVector(400, 200, -5));
+            ParticleLayers &= Particle->Visual->GetComponentLocation().Z > 7 && Particle->Visual->GetComponentLocation().Z < 20;
+            Particle->Destroy();
+        }
+        CheckSmoke(ParticleLayers, TEXT("All weapon fire renders above ships and below impacts"));
+        CheckSmoke(BackgroundStars.Num() == 95 && BackgroundStars[0]->GetActorLocation().Z < Salvage->GetActorLocation().Z,
+            TEXT("Stars are world background elements below salvage and ships"));
+        CheckSmoke(Entities.ContainsByPredicate([this](const auto& Entity) {
+            return Entity->Kind == ETheseusEntity::Effect && Entity->AnimationMaterial &&
+                Entity->AnimationMaterial->K2_GetTextureParameterValue(TEXT("Sprite")) == PlayerExhaustAnimation &&
+                Entity->GetActorLocation().Z > Player->GetActorLocation().Z + 2;
+        }), TEXT("Player exhaust renders above the hull and weapon mounts"));
         auto* Exhaust = Enemy->Exhaust.Get(); Enemy->Destroy();
         CheckSmoke(!IsValid(Exhaust) || Exhaust->IsActorBeingDestroyed(), TEXT("Enemy destruction removes its exhaust"));
         CheckSmoke(Entities.ContainsByPredicate([this](const auto& Entity) {

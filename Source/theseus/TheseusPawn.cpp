@@ -115,7 +115,7 @@ void ATheseusPawn::UpdateExhaust()
         Exhaust->Velocity = FVector::ZeroVector;
         Exhaust->Lifetime = 3600.f;
     }
-    Exhaust->SetActorLocation(GetActorLocation() + FVector(0, -29, -1));
+    Exhaust->SetActorLocation(GetActorLocation() + FVector(0, -29, 5));
 }
 
 void ATheseusPawn::StopExhaust()

@@ -55,7 +55,7 @@ void ATheseusEntity::BeginLaserCharge(FLinearColor Tint)
     auto* Material = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Theseus/Art/M_LaserCharge.M_LaserCharge"));
     ChargeMaterial = UMaterialInstanceDynamic::Create(Material, this);
     Visual->SetMaterial(0, ChargeMaterial);
-    Visual->SetRelativeLocation(FVector(0, BeamLength * .5f, 12));
+    Visual->SetRelativeLocation(FVector(0, BeamLength * .5f, 0));
     UpdateLaserCharge();
 }
 

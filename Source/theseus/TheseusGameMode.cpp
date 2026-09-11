@@ -110,6 +110,14 @@ void ATheseusGameMode::BeginPlay()
         Backdrop->SetVisual(BackgroundTexture, 1280, FLinearColor(.3f, .3f, .45f));
         Backdrop->Visual->SetWorldScale3D(FVector(12.8f, 7.2f, 1));
     }
+    // Background stars are world geometry so ships and effects always cover them.
+    for (int32 Index = 0; Index < 95; ++Index)
+    {
+        auto* Star = GetWorld()->SpawnActor<ATheseusEntity>(FVector(0, 0, -20), FRotator::ZeroRotator);
+        const float Bright = .15f + (Index % 4) * .09f;
+        Star->SetBeam(Index % 5 == 0 ? 2.f : 1.f, 2.f, FLinearColor(Bright * .7f, Bright * .85f, Bright));
+        BackgroundStars.Add(Star);
+    }
     UE_LOG(LogTemp, Display, TEXT("THESEUS: Arena ready; smoke=%d; textures=%d"), bSmokeTest, PlayerTexture && EnemyTexture && PartTexture && ShotTexture);
 }
 
@@ -150,6 +158,9 @@ ATheseusEntity* ATheseusGameMode::SpawnEntity(ETheseusEntity Kind, FVector Posit
     // Higher Z faces the camera: explosions cover hulls, mounts and salvage.
     if (Kind == ETheseusEntity::Effect) { Entity->SetActorLocation(FVector(Position.X, Position.Y, 20)); }
     if (Kind == ETheseusEntity::Salvage) { Entity->SetActorLocation(FVector(Position.X, Position.Y, 3)); }
+    if (Kind == ETheseusEntity::PlayerShot || Kind == ETheseusEntity::EnemyShot ||
+        Kind == ETheseusEntity::LaserBeam || Kind == ETheseusEntity::Telegraph)
+    { Entity->SetActorLocation(FVector(Position.X, Position.Y, 12)); }
     Entity->BaseX = Position.X;
     switch (Kind)
     {
@@ -235,6 +246,12 @@ void ATheseusGameMode::DamagePlayer(int32 WeaponBay, ETheseusWeapon Kind)
 void ATheseusGameMode::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    for (int32 Index = 0; Index < BackgroundStars.Num(); ++Index)
+    {
+        const float X = FMath::Frac(Index * .6180339f) * 1280.f;
+        const float Y = FMath::Fmod(Index * 83.f + RunTime * (9.f + Index % 3 * 10.f), 720.f);
+        BackgroundStars[Index]->SetActorLocation(FVector(640.f - X, 360.f - Y, -20.f));
+    }
     if (auto* PC = GetWorld()->GetFirstPlayerController())
     {
         if ((bTitle || bGameOver) && PC->WasInputKeyJustPressed(EKeys::Enter)) { RestartRun(); }

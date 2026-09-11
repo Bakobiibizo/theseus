@@ -115,6 +115,7 @@ public:
     UPROPERTY() TObjectPtr<UAudioComponent> MusicComponent;
     UPROPERTY() TObjectPtr<ATheseusPawn> Player;
     UPROPERTY() TArray<TObjectPtr<ATheseusEntity>> Entities;
+    UPROPERTY() TArray<TObjectPtr<ATheseusEntity>> BackgroundStars;
     FTheseusLoadout Loadout;
     float Invulnerability = 0.f;
     float ToastTime = 0.f;

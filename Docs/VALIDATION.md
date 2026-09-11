@@ -1,4 +1,11 @@
 # Theseus validation
+## Alpha audit, world depth and control map - 2026-09-11
+
+Audited all 37 shipped PNGs and their declared animation frames: all RGBA, with transparent pixels in every foreground frame. The full-screen background remains intentionally opaque. No source pixels changed. Existing sprite material graphs route texture alpha to opacity masks; shields use translucent alpha and laser charge uses additive radial opacity.
+
+Corrected exhaust from below the hull to Z=10, all weapon fire/charge to Z=12, with impacts at Z=20 and ship destruction at Z=22. Ships/mounts/salvage remain Z=5/7/3. Replaced HUD stars with world stars at Z=-20 above the backdrop at Z=-30, preventing stars from drawing over foreground content. Laser hits now use the regular 11-frame impact. Added complete title/pause key maps with contextual restart and quit instructions.
+
+Editor rules passed and editor and packaged audio-enabled runs each passed 97 checks. New checks verify both exhaust layers, every weapon-fire category, background depth and regular laser impacts. Existing rendered alpha, animation and muzzle-glow checks passed. Editor and packaged title captures were visually inspected. Evidence: Saved/Automation/sprite-alpha.json, Saved/Logs/layers-editor-test.log, layers-package.log, layers-packaged-test.log and fresh editor/packaged smoke.json. See Docs/RENDER_LAYERS.md for the depth table and audit procedure.
 ## Original soundtrack sections - 2026-09-11
 
 Restored two intro loops as a 64-second menu cycle, two main loops as a 43.636-second wave cycle, and the 72-second MainOfEverything loop for boss arrival. Original audio samples are joined without resampling or inserted silence. Section transitions crossfade over 0.6 seconds; victory and defeat retain their cues with a 0.25-second transition. Pause and mute affect both sides of a crossfade; replay restores the main arrangement.
