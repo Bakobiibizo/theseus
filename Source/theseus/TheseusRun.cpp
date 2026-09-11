@@ -61,6 +61,7 @@ void ATheseusGameMode::AdvanceRun(float DeltaSeconds)
         Sector = NextSector;
         Hull = FMath::Min(3, Hull + 1);
         Invulnerability = 2.f;
+        PlayerEffect(ShieldUpAnimation, 18, 24, 66);
         Toast = FString::Printf(TEXT("SECTOR %d / HULL REINFORCED"), Sector);
         ToastTime = 4.f;
     }
@@ -72,10 +73,11 @@ void ATheseusGameMode::AdvanceRun(float DeltaSeconds)
         Boss = SpawnEnemy(ETheseusEnemy::Boss, FVector(0, 120, 5));
         Boss->Health = BossMaxHealth; Boss->Radius = 65;
         Boss->Velocity = FVector::ZeroVector; Boss->Lifetime = 3600;
-        Boss->SetVisual(BossTexture, 170, FLinearColor::White);
+        Boss->PlayAnimation(BossAnimation, 36, 0, FVector2D(170, 170), false, 6);
         Boss->FireCountdown = 3.f;
         Hull = FMath::Min(3, Hull + 1);
         Invulnerability = 3.f;
+        PlayerEffect(ShieldUpAnimation, 18, 24, 66);
         Toast = TEXT("THE WARDEN / CLEAR THE WARNING LANES"); ToastTime = 5.f;
         SpawnCountdown = 6.f;
     }
@@ -97,7 +99,19 @@ void ATheseusGameMode::UpdateBoss(ATheseusEntity* Enemy, float DeltaSeconds)
         Enemy->SetActorLocation(FVector(X, 120, 5));
     }
     Enemy->FireCountdown -= DeltaSeconds;
+    // The authored 6x6 atlas has Idle, Charge, Fire, and Recover tags.
+    const float AttackAge = Enemy->Age - (Enemy->AttackLockUntil - 1.45f);
+    int32 Frame = int32(Enemy->Age * 10.f) % 12;
+    if (Enemy->AttackNumber > 0 && AttackAge < 2.2f)
+    {
+        if (AttackAge < .95f) { Frame = 12 + FMath::Clamp(int32(AttackAge / .95f * 12), 0, 11); }
+        else if (AttackAge < 1.35f) { Frame = 24 + FMath::Clamp(int32((AttackAge - .95f) / .4f * 3), 0, 2); }
+        else { Frame = 27 + FMath::Clamp(int32((AttackAge - 1.35f) / .85f * 9), 0, 8); }
+    }
+    Enemy->SetAnimationFrame(Frame);
     if (Enemy->FireCountdown > 0) { return; }
+    ++Enemy->AttackNumber;
+    Enemy->SetAnimationFrame(12);
     const bool Enraged = Enemy->Health < BossMaxHealth * .5f;
     const FVector Origin = Enemy->GetActorLocation() + FVector(0, -75, 1);
     const FVector Aim = (Player->GetActorLocation() - Origin).GetSafeNormal2D() * (Enraged ? 230.f : 180.f);

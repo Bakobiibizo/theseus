@@ -30,10 +30,12 @@ public:
     void DamagePlayer();
     void CollectPart(ETheseusWeapon Kind = ETheseusWeapon::Blaster);
     void FireWeapon(ETheseusWeapon Kind, FVector Origin);
-    void HitEnemy(ATheseusEntity* Enemy, float Damage);
+    void HitEnemy(ATheseusEntity* Enemy, float Damage, ETheseusWeapon Kind = ETheseusWeapon::Blaster);
     ATheseusEntity* SpawnEnemy(ETheseusEnemy EnemyType, FVector Position, int32 Mounts = 1, ETheseusPattern Pattern = ETheseusPattern::Aimed);
     void FireEnemyWeapons(ATheseusEntity* Enemy);
     ATheseusEntity* SpawnPart(ETheseusWeapon Kind, FVector Position);
+    void PlayerEffect(UTexture2D* Texture, int32 Frames, float FPS, float Size);
+    UTexture2D* MountTextureFor(ETheseusWeapon Kind, bool Left) const;
     UTexture2D* PartTextureFor(ETheseusWeapon Kind) const;
     static FLinearColor WeaponColor(ETheseusWeapon Kind);
     ATheseusEntity* SpawnEntity(ETheseusEntity Kind, FVector Position);
@@ -57,6 +59,23 @@ public:
     UPROPERTY() TObjectPtr<UTexture2D> HunterTexture;
     UPROPERTY() TObjectPtr<UTexture2D> BomberTexture;
     UPROPERTY() TObjectPtr<UTexture2D> BossTexture;
+    UPROPERTY() TObjectPtr<UTexture2D> BossAnimation;
+    UPROPERTY() TObjectPtr<UTexture2D> BlasterPartAnimation;
+    UPROPERTY() TObjectPtr<UTexture2D> LaserPartAnimation;
+    UPROPERTY() TObjectPtr<UTexture2D> MissilePartAnimation;
+    UPROPERTY() TObjectPtr<UTexture2D> BlasterImpactAnimation;
+    UPROPERTY() TObjectPtr<UTexture2D> LaserImpactAnimation;
+    UPROPERTY() TObjectPtr<UTexture2D> ShieldHitAnimation;
+    UPROPERTY() TObjectPtr<UTexture2D> ShieldUpAnimation;
+    UPROPERTY() TObjectPtr<UTexture2D> ShieldDownAnimation;
+    UPROPERTY() TObjectPtr<UTexture2D> UpgradeAnimation;
+    UPROPERTY() TObjectPtr<UTexture2D> BlasterMountL;
+    UPROPERTY() TObjectPtr<UTexture2D> BlasterMountR;
+    UPROPERTY() TObjectPtr<UTexture2D> LaserMountL;
+    UPROPERTY() TObjectPtr<UTexture2D> LaserMountR;
+    UPROPERTY() TObjectPtr<UTexture2D> MissileMountL;
+    UPROPERTY() TObjectPtr<UTexture2D> MissileMountR;
+
     UPROPERTY() TObjectPtr<UTexture2D> BackgroundTexture;
     UPROPERTY() TObjectPtr<UTexture2D> ExplosionTexture;
     UPROPERTY() TObjectPtr<UTexture2D> ExhaustTexture;

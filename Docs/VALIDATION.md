@@ -1,5 +1,18 @@
 # Theseus validation
 
+## Authored sheets, boss animation and player weapon presentation — 2026-09-11
+
+Integrated 16 additional exact PNGs: the 36-frame boss grid, three salvage loops, blaster/laser impacts, three shield cues, weapon assembly, and six left/right attachment sprites. All 43 manifest source hashes match. The boss's Aseprite export JSON is retained alongside its sheet. No original artwork was changed. Docs/SPRITE_ASSETS.md records the inventory and unused alternatives.
+
+The animation material supports both horizontal strips and grids. The boss's idle/charge/fire/recovery frame ranges follow its existing attack cadence. Shields use a separate translucent material to preserve partial alpha. Player rocket and laser attachments use matching authored artwork, and normal Fire() is tested with two of each equipped. Rockets are larger and face their flight direction; player beams are more visible for roughly one third of a second. Damage, cooldowns and progression are preserved.
+
+Transparency investigation: the source PNGs already contained alpha, and existing material/texture settings retained it. A pre-change colored-background render confirmed explosion transparency. Active laser guides did retain a solid backplate, now replaced by thin edges; pre-fire warnings remain filled lanes. The exact reported square was not conclusively reproduced, so another human check remains necessary. A render regression now verifies four transparent explosion-frame corners against a colored backing, which black space alone could not test.
+
+Validation passed: one rules test; 53 editor runtime checks; the same 53 packaged runtime checks. Both rendered animation comparisons found 4,376 changed explosion pixels. Both transparency checks passed all four probes. Sprite visibility counts were 1,309 player, 967 left enemy, 895 right enemy. Fresh packaged boss, effects and equipped-player captures were visually inspected. The boss shows its red reactor and muzzle animation, active beams have narrow lane edges, and player rockets and lasers are visible together. Sound and subjective playability require the human playtest.
+
+Evidence: Saved/Logs/sprite-build.log, sprite-import.log, sprite-editor-test.log, sprite-package.log, sprite-packaged-test.log; Saved/Automation/smoke.json and Rules/index.json; EffectsA.png, EffectsB.png, Boss.png and PlayerWeapons.png in both editor and packaged Saved/Automation folders. Package completed successfully; all prior no-free-repair, collisions, typed salvage, progression, boss, save/load and replay checks remain passing.
+
+
 ## Pacing, upgrades and animated weapon families â€” 2026-09-11
 
 Human feedback: the four sectors were too long, the late run was already difficult, the boss was not cleared, and taking damage to free weapon slots was frustrating. Enemy attacks also needed to match the weapons they drop. This iteration halves sectors to 32.5 seconds, replaces lower-tier full-slot weapons with matching higher-tier pairs (laser > missile > blaster), restores frame playback and attaches correctly oriented exhaust to the ship. Enemy blue ships fire warned lasers; red ships fire briefly guided missiles; grey ships retain aimed/fan/alternating blaster patterns. Native one/two/four-mount support is available, with regular waves still capped at one by default.

@@ -6,19 +6,25 @@
 #include "Materials/MaterialInterface.h"
 #include "UObject/ConstructorHelpers.h"
 
-void ATheseusEntity::PlayAnimation(UTexture2D* Texture, int32 Frames, float FramesPerSecond, FVector2D Size, bool Loop)
+void ATheseusEntity::PlayAnimation(UTexture2D* Texture, int32 Frames, float FramesPerSecond, FVector2D Size, bool Loop, int32 Columns)
 {
-    auto* Material = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Theseus/Art/M_AnimatedSprite.M_AnimatedSprite"));
+    const bool SoftAlpha = Texture && Texture->GetName().StartsWith(TEXT("T_Shield"));
+    auto* Material = LoadObject<UMaterialInterface>(nullptr, SoftAlpha ?
+        TEXT("/Game/Theseus/Art/M_AnimatedEffect.M_AnimatedEffect") : TEXT("/Game/Theseus/Art/M_AnimatedSprite.M_AnimatedSprite"));
     AnimationMaterial = UMaterialInstanceDynamic::Create(Material, this);
     AnimationFrames = FMath::Max(1, Frames); AnimationRate = FramesPerSecond;
+    AnimationColumns = Columns > 0 ? Columns : AnimationFrames;
+    AnimationRows = FMath::DivideAndRoundUp(AnimationFrames, AnimationColumns);
     AnimationTime = 0; AnimationFrame = 0; bAnimationLoop = Loop;
     const bool SpacedBlasterAtlas = Texture && Texture->GetName() == TEXT("T_Shot");
-    AnimationStride = SpacedBlasterAtlas ? 6.f / 34.f : 1.f / AnimationFrames;
+    AnimationStride = SpacedBlasterAtlas ? 6.f / 34.f : 1.f / AnimationColumns;
     if (AnimationMaterial)
     {
         AnimationMaterial->SetTextureParameterValue(TEXT("Sprite"), Texture);
-        AnimationMaterial->SetScalarParameterValue(TEXT("USpan"), SpacedBlasterAtlas ? 4.f / 34.f : 1.f / AnimationFrames);
+        AnimationMaterial->SetScalarParameterValue(TEXT("USpan"), SpacedBlasterAtlas ? 4.f / 34.f : 1.f / AnimationColumns);
         AnimationMaterial->SetScalarParameterValue(TEXT("UOffset"), 0);
+        AnimationMaterial->SetScalarParameterValue(TEXT("VSpan"), 1.f / AnimationRows);
+        AnimationMaterial->SetScalarParameterValue(TEXT("VOffset"), 0);
         Visual->SetMaterial(0, AnimationMaterial);
     }
     Visual->SetWorldScale3D(FVector(Size.X / 100.f, Size.Y / 100.f, 1));
@@ -29,27 +35,35 @@ void ATheseusEntity::UpdateAnimation(float DeltaSeconds)
     if (!AnimationMaterial) { return; }
     AnimationTime += FMath::Max(0.f, DeltaSeconds);
     const int32 Frame = FMath::FloorToInt(AnimationTime * AnimationRate);
-    AnimationFrame = bAnimationLoop ? Frame % AnimationFrames : FMath::Min(Frame, AnimationFrames - 1);
-    AnimationMaterial->SetScalarParameterValue(TEXT("UOffset"), AnimationFrame * AnimationStride);
+    SetAnimationFrame(bAnimationLoop ? Frame % AnimationFrames : FMath::Min(Frame, AnimationFrames - 1));
 }
 
 void ATheseusEntity::SetAnimationFrame(int32 Frame)
 {
     AnimationFrame = FMath::Clamp(Frame, 0, AnimationFrames - 1);
-    if (AnimationMaterial) { AnimationMaterial->SetScalarParameterValue(TEXT("UOffset"), AnimationFrame * AnimationStride); }
+    if (AnimationMaterial)
+    {
+        AnimationMaterial->SetScalarParameterValue(TEXT("UOffset"), (AnimationFrame % AnimationColumns) * AnimationStride);
+        AnimationMaterial->SetScalarParameterValue(TEXT("VOffset"), float(AnimationFrame / AnimationColumns) / AnimationRows);
+    }
 }
 
 void ATheseusEntity::KeepBeamGuide()
 {
-    auto* Guide = NewObject<UStaticMeshComponent>(this);
-    AddInstanceComponent(Guide);
-    Guide->SetupAttachment(Visual);
-    Guide->SetStaticMesh(Visual->GetStaticMesh());
-    Guide->SetMaterial(0, Visual->GetMaterial(0));
-    Guide->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    Guide->SetCastShadow(false);
-    Guide->SetRelativeLocation(FVector(0, 0, -1));
-    Guide->RegisterComponent();
+    // Narrow borders preserve the warning lane without filling the transparent beam.
+    for (float Side : {-1.f, 1.f})
+    {
+        auto* Guide = NewObject<UStaticMeshComponent>(this);
+        AddInstanceComponent(Guide);
+        Guide->SetupAttachment(Visual);
+        Guide->SetStaticMesh(Visual->GetStaticMesh());
+        Guide->SetMaterial(0, Visual->GetMaterial(0));
+        Guide->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Guide->SetCastShadow(false);
+        Guide->SetRelativeScale3D(FVector(1.f / BeamWidth, 1, 1));
+        Guide->SetRelativeLocation(FVector(Side * 50.f, 0, -1));
+        Guide->RegisterComponent();
+    }
 }
 
 void ATheseusEntity::SetBeam(float Width, float Length, FLinearColor Tint)

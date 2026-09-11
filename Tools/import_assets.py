@@ -1,6 +1,6 @@
 """Run in UnrealEditor-Cmd with -run=pythonscript -script=<this file>.
 
-Safe to repeat: imports update their known assets; existing maps/materials are preserved.
+Safe to repeat: imports update their known assets; existing maps and static materials are preserved; animation graphs are managed.
 The checked-in SourceAssets folder makes the project independent of the Unity clone.
 """
 import json
@@ -68,41 +68,45 @@ if not unreal.EditorAssetLibrary.does_asset_exist(material_path):
     edit.recompile_material(material)
     unreal.EditorAssetLibrary.save_loaded_asset(material)
 
-# Solid emissive geometry makes beam warnings match the collision lane exactly.
-if not unreal.EditorAssetLibrary.does_asset_exist('/Game/Theseus/Art/M_AnimatedSprite'):
-    animated = asset_tools.create_asset('M_AnimatedSprite', '/Game/Theseus/Art', unreal.Material, unreal.MaterialFactoryNew())
-    animated.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT)
-    animated.set_editor_property('blend_mode', unreal.BlendMode.BLEND_MASKED)
-    animated.set_editor_property('two_sided', True)
+# These two generated graphs are managed by this importer. Refresh them so
+# existing projects receive grid-atlas UVs and true partial-alpha shield effects.
+for material_name, blend, opacity in [
+    ('M_AnimatedSprite', unreal.BlendMode.BLEND_MASKED, unreal.MaterialProperty.MP_OPACITY_MASK),
+    ('M_AnimatedEffect', unreal.BlendMode.BLEND_TRANSLUCENT, unreal.MaterialProperty.MP_OPACITY),
+]:
+    animated = unreal.load_asset('/Game/Theseus/Art/' + material_name)
+    if not animated:
+        animated = asset_tools.create_asset(material_name, '/Game/Theseus/Art', unreal.Material, unreal.MaterialFactoryNew())
     edit = unreal.MaterialEditingLibrary
+    edit.delete_all_material_expressions(animated)
+    animated.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT)
+    animated.set_editor_property('blend_mode', blend)
+    animated.set_editor_property('two_sided', True)
     texture = edit.create_material_expression(animated, unreal.MaterialExpressionTextureSampleParameter2D, -200, 0)
     texture.set_editor_property('parameter_name', 'Sprite')
     texture.set_editor_property('texture', unreal.load_asset('/Game/Theseus/Art/T_ExhaustAnimation'))
     uv = edit.create_material_expression(animated, unreal.MaterialExpressionTextureCoordinate, -1000, 0)
-    span = edit.create_material_expression(animated, unreal.MaterialExpressionScalarParameter, -1200, 150)
-    span.set_editor_property('parameter_name', 'USpan')
-    span.set_editor_property('default_value', 1.0)
-    offset = edit.create_material_expression(animated, unreal.MaterialExpressionScalarParameter, -1200, 350)
-    offset.set_editor_property('parameter_name', 'UOffset')
-    one = edit.create_material_expression(animated, unreal.MaterialExpressionConstant, -1200, 250)
-    one.set_editor_property('r', 1.0)
-    zero = edit.create_material_expression(animated, unreal.MaterialExpressionConstant, -1200, 450)
-    zero.set_editor_property('r', 0.0)
+    parameters = {}
+    for index, (name, default) in enumerate([('USpan', 1.0), ('VSpan', 1.0), ('UOffset', 0.0), ('VOffset', 0.0)]):
+        node = edit.create_material_expression(animated, unreal.MaterialExpressionScalarParameter, -1200, 150 + index * 100)
+        node.set_editor_property('parameter_name', name)
+        node.set_editor_property('default_value', default)
+        parameters[name] = node
     pair = edit.create_material_expression(animated, unreal.MaterialExpressionAppendVector, -900, 150)
     shift = edit.create_material_expression(animated, unreal.MaterialExpressionAppendVector, -900, 350)
-    edit.connect_material_expressions(span, '', pair, 'A')
-    edit.connect_material_expressions(one, '', pair, 'B')
-    edit.connect_material_expressions(offset, '', shift, 'A')
-    edit.connect_material_expressions(zero, '', shift, 'B')
+    assert edit.connect_material_expressions(parameters['USpan'], '', pair, 'A')
+    assert edit.connect_material_expressions(parameters['VSpan'], '', pair, 'B')
+    assert edit.connect_material_expressions(parameters['UOffset'], '', shift, 'A')
+    assert edit.connect_material_expressions(parameters['VOffset'], '', shift, 'B')
     scale = edit.create_material_expression(animated, unreal.MaterialExpressionMultiply, -650, 0)
     add = edit.create_material_expression(animated, unreal.MaterialExpressionAdd, -400, 0)
-    edit.connect_material_expressions(uv, '', scale, 'A')
-    edit.connect_material_expressions(pair, '', scale, 'B')
-    edit.connect_material_expressions(scale, '', add, 'A')
-    edit.connect_material_expressions(shift, '', add, 'B')
-    edit.connect_material_expressions(add, '', texture, 'UVs')
-    edit.connect_material_property(texture, 'RGB', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
-    edit.connect_material_property(texture, 'A', unreal.MaterialProperty.MP_OPACITY_MASK)
+    assert edit.connect_material_expressions(uv, '', scale, 'A')
+    assert edit.connect_material_expressions(pair, '', scale, 'B')
+    assert edit.connect_material_expressions(scale, '', add, 'A')
+    assert edit.connect_material_expressions(shift, '', add, 'B')
+    assert edit.connect_material_expressions(add, '', texture, 'UVs')
+    assert edit.connect_material_property(texture, 'RGB', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    assert edit.connect_material_property(texture, 'A', opacity)
     edit.recompile_material(animated)
     unreal.EditorAssetLibrary.save_loaded_asset(animated)
 

@@ -19,7 +19,7 @@ public:
     ATheseusEntity();
     void SetVisual(UTexture2D* Texture, float Size, FLinearColor Tint);
     void SetBeam(float Width, float Length, FLinearColor Tint);
-    void PlayAnimation(UTexture2D* Texture, int32 Frames, float FramesPerSecond, FVector2D Size, bool Loop = false);
+    void PlayAnimation(UTexture2D* Texture, int32 Frames, float FramesPerSecond, FVector2D Size, bool Loop = false, int32 Columns = 0);
     void UpdateAnimation(float DeltaSeconds);
     void SetAnimationFrame(int32 Frame);
     void KeepBeamGuide();
@@ -53,6 +53,8 @@ public:
     UPROPERTY() TObjectPtr<UTexture2D> BeamAnimation;
 private:
     int32 AnimationFrames = 1;
+    int32 AnimationColumns = 1;
+    int32 AnimationRows = 1;
     float AnimationRate = 0;
     float AnimationTime = 0;
     float AnimationStride = 1;

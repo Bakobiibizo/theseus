@@ -55,7 +55,7 @@ void ATheseusPawn::BeginPlay()
                 Weapons[Index]->SetMaterial(0, WeaponMaterial);
             }
             Weapons[Index]->SetRelativeLocation(FVector(ATheseusGameMode::WeaponOffset(Index) / .56f, 0, 2));
-            Weapons[Index]->SetRelativeScale3D(FVector(.45f, .45f, 1.f));
+            Weapons[Index]->SetRelativeScale3D(FVector(.8f, .8f, 1.f));
         }
     }
     RefreshWeapons();
@@ -70,8 +70,8 @@ void ATheseusPawn::RefreshWeapons()
             Weapons[Index]->SetVisibility(Mode->Loadout.Slots[Index]);
             if (auto* Material = Cast<UMaterialInstanceDynamic>(Weapons[Index]->GetMaterial(0)))
             {
-                Material->SetTextureParameterValue(TEXT("Sprite"), Mode->PartTextureFor(Mode->Loadout.Types[Index]));
-                Material->SetVectorParameterValue(TEXT("Tint"), Mode->WeaponColor(Mode->Loadout.Types[Index]));
+                Material->SetTextureParameterValue(TEXT("Sprite"), Mode->MountTextureFor(Mode->Loadout.Types[Index], ATheseusGameMode::WeaponOffset(Index) > 0));
+                Material->SetVectorParameterValue(TEXT("Tint"), FLinearColor::White);
             }
         }
     }

@@ -28,7 +28,7 @@ From the project folder in PowerShell:
 .\Tools\Theseus.ps1 -Action Play
 ```
 
-Pass `-EngineRoot` if Unreal is installed somewhere else. The Test action needs Python and Pillow for screenshot analysis; Unreal supplies its own Python runtime for asset import. Import only updates its known textures/audio and preserves hand-edited materials, maps and Blueprint defaults.
+Pass `-EngineRoot` if Unreal is installed somewhere else. The Test action needs Python and Pillow for screenshot analysis; Unreal supplies its own Python runtime for asset import. Import updates known textures/audio and the two generated animation-material graphs. It preserves static materials, maps and Blueprint defaults.
 
 The Package action builds both native targets before cooking and outputs `Builds/Windows/theseus.exe`. Close the editor before Build, Test or Package so its active Live Coding session does not lock the native build. Keep the engine's compile-time Live Coding defaults; overriding them can break compatibility with its precompiled runtime. Reopen the editor after native changes.
 

@@ -11,8 +11,8 @@ Two matching salvage parts build one attachment in the first free slot. Four att
 | Family | Weapon | Enemy | Identification |
 | --- | --- | --- | --- |
 | Blaster | Rapid shots | Grey scout; aimed, fan or alternating shots | Mint HUD indicator |
-| Laser | Pierces aligned targets | Blue hunter; locks a warning lane, then fires an animated beam | Purple HUD indicator |
-| Missile | Homes toward nearby enemies, 85-unit splash | Red bomber; animated missiles track briefly then commit to a course | Amber HUD indicator |
+| Laser | Pierces aligned targets | Blue hunter; locks a warning lane, then fires an animated beam | Blue HUD indicator |
+| Missile | Homes toward nearby enemies, 85-unit splash | Red bomber; animated missiles track briefly then commit to a course | Red HUD indicator |
 
 Enemy laser lanes lock when warned. Damage begins after 0.95 seconds, allowing time to move clear. Enemy missiles travel at 160 units/second and track for only the first 0.7 seconds. These new attack families need human fairness testing; replacing blasters with lasers/missiles changes their feel even with conservative timings.
 
@@ -39,3 +39,13 @@ The Warden uses the dedicated `SourceAssets/Art/T_Boss.png`, a 170×170 RGBA spr
 ## Automation boundary
 
 Rules tests cover matching part families and capacity. Runtime smoke exercises real projectile/pickup collisions, missile homing and splash, piercing lasers, the weapon-loss regression, sector transitions, boss phases and beam damage, save/load, endings and replay. It accelerates progression by calling the run controller; it does not establish that a human can complete the run at default difficulty. Save tests use a separate slot and do not overwrite the player's best score. Captures include gameplay, title, boss and victory. A packaged test repeats the checks against cooked assets.
+
+## Authored sprite integration
+
+The Warden uses the 36-frame, 6-by-6 authored atlas. Idle loops; charge, firing and recovery frames follow the existing attack windows. Salvage spins using its matching weapon-family sheet. Blasters, lasers and missiles use their own impact animations. Shield-hit, shield-break, reinforcement and weapon-assembly effects follow the player; their soft alpha uses translucent rendering. These are presentation cues for the existing hull/weapon rules, not a new shield resource.
+
+Player attachments use the authored left/right mount artwork with white tint. Laser HUD indicators are blue and missile indicators red. Equipped rockets and lasers fire normally with Space/click after collecting two matching parts; the starting weapon is still the base blaster. Rockets are larger and rotate along their course. Player laser art lasts about a third of a second; its damage and firing cooldown are unchanged.
+
+Active enemy lasers have thin warning-lane borders instead of filled backplates. The pre-fire warning remains a filled lane. A controlled colored-background render confirms transparent explosion corners; the source images already have alpha. If a square is still visible in play, identify the specific effect and when it appears so it can be reproduced.
+
+See SPRITE_ASSETS.md for the searched art and remaining alternatives. During the next playtest, check the boss charge animation, weapon identification and any remaining square backgrounds.

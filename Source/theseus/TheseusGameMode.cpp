@@ -39,6 +39,23 @@ void ATheseusGameMode::BeginPlay()
     HunterTexture = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_Hunter.T_Hunter"));
     BomberTexture = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_Bomber.T_Bomber"));
     BossTexture = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_Boss.T_Boss"));
+    BossAnimation = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_BossAnimation.T_BossAnimation"));
+    BlasterPartAnimation = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_BlasterPartAnimation.T_BlasterPartAnimation"));
+    LaserPartAnimation = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_LaserPartAnimation.T_LaserPartAnimation"));
+    MissilePartAnimation = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_MissilePartAnimation.T_MissilePartAnimation"));
+    BlasterImpactAnimation = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_BlasterImpactAnimation.T_BlasterImpactAnimation"));
+    LaserImpactAnimation = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_LaserImpactAnimation.T_LaserImpactAnimation"));
+    ShieldHitAnimation = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_ShieldHitAnimation.T_ShieldHitAnimation"));
+    ShieldUpAnimation = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_ShieldUpAnimation.T_ShieldUpAnimation"));
+    ShieldDownAnimation = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_ShieldDownAnimation.T_ShieldDownAnimation"));
+    UpgradeAnimation = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_UpgradeAnimation.T_UpgradeAnimation"));
+    BlasterMountL = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_BlasterMountL.T_BlasterMountL"));
+    BlasterMountR = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_BlasterMountR.T_BlasterMountR"));
+    LaserMountL = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_LaserMountL.T_LaserMountL"));
+    LaserMountR = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_LaserMountR.T_LaserMountR"));
+    MissileMountL = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_MissileMountL.T_MissileMountL"));
+    MissileMountR = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_MissileMountR.T_MissileMountR"));
+
     BackgroundTexture = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_PlanetBackground.T_PlanetBackground"));
     ExplosionTexture = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_Explosion.T_Explosion"));
     ExhaustTexture = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Theseus/Art/T_Exhaust.T_Exhaust"));
@@ -183,6 +200,7 @@ void ATheseusGameMode::DamagePlayer()
 {
     if (Invulnerability > 0.f || bGameOver) { return; }
     Invulnerability = 1.2f;
+    PlayerEffect(ShieldHitAnimation, 22, 30, 66);
     if (Loadout.LoseOuterWeapon())
     {
         Toast = TEXT("WEAPON LOST / KEEP THE HULL ALIVE");
@@ -199,6 +217,7 @@ void ATheseusGameMode::DamagePlayer()
             auto* Destruction = SpawnEntity(ETheseusEntity::Effect, Player->GetActorLocation());
             Destruction->PlayAnimation(DestructionAnimation, 8, 16, FVector2D(75, 75));
             Destruction->Velocity = FVector::ZeroVector; Destruction->Lifetime = .5f;
+            PlayerEffect(ShieldDownAnimation, 19, 30, 66);
             EndRun(false);
             Player->SetActorHiddenInGame(true);
             Toast = TEXT("HULL LOST");
@@ -278,6 +297,8 @@ void ATheseusGameMode::Tick(float DeltaSeconds)
                 const FVector Desired = (Player->GetActorLocation() - PreviousPosition).GetSafeNormal2D() * 160.f;
                 Entity->Velocity = FMath::VInterpTo(Entity->Velocity, Desired, DeltaSeconds, 1.5f);
             }
+            if ((Entity->Kind == ETheseusEntity::PlayerShot || Entity->Kind == ETheseusEntity::EnemyShot) && Entity->Weapon == ETheseusWeapon::Missile)
+            { Entity->SetActorRotation(FRotator(0, FMath::RadiansToDegrees(FMath::Atan2(-Entity->Velocity.X, Entity->Velocity.Y)), 0)); }
             FVector Position = PreviousPosition + Entity->Velocity * DeltaSeconds;
             if (Entity->Kind == ETheseusEntity::Enemy && Entity->EnemyRole == ETheseusEnemy::Boss)
             { UpdateBoss(Entity, DeltaSeconds); Position = Entity->GetActorLocation(); }
@@ -338,7 +359,7 @@ void ATheseusGameMode::Tick(float DeltaSeconds)
                             for (auto Nearby : Snapshot)
                             {
                                 if (IsValid(Nearby) && !Nearby->IsActorBeingDestroyed() && Nearby->Kind == ETheseusEntity::Enemy && FVector::Dist2D(Impact, Nearby->GetActorLocation()) < 85)
-                                { HitEnemy(Nearby, Entity->Damage); }
+                                { HitEnemy(Nearby, Entity->Damage, ETheseusWeapon::Missile); }
                             }
                         }
                         else { HitEnemy(Target, Entity->Damage); }

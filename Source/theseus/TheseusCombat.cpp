@@ -8,8 +8,8 @@
 
 FLinearColor ATheseusGameMode::WeaponColor(ETheseusWeapon Kind)
 {
-    if (Kind == ETheseusWeapon::Laser) { return FLinearColor(.6f, .45f, 1.f); }
-    if (Kind == ETheseusWeapon::Missile) { return FLinearColor(1.f, .65f, .25f); }
+    if (Kind == ETheseusWeapon::Laser) { return FLinearColor(.3f, .65f, 1.f); }
+    if (Kind == ETheseusWeapon::Missile) { return FLinearColor(1.f, .25f, .2f); }
     return FLinearColor(.3f, 1.f, .8f);
 }
 
@@ -20,11 +20,30 @@ UTexture2D* ATheseusGameMode::PartTextureFor(ETheseusWeapon Kind) const
     return PartTexture;
 }
 
+UTexture2D* ATheseusGameMode::MountTextureFor(ETheseusWeapon Kind, bool Left) const
+{
+    if (Kind == ETheseusWeapon::Laser) { return Left ? LaserMountL : LaserMountR; }
+    if (Kind == ETheseusWeapon::Missile) { return Left ? MissileMountL : MissileMountR; }
+    return Left ? BlasterMountL : BlasterMountR;
+}
+
+void ATheseusGameMode::PlayerEffect(UTexture2D* Texture, int32 Frames, float FPS, float Size)
+{
+    if (!IsValid(Player) || !Texture) { return; }
+    auto* Effect = SpawnEntity(ETheseusEntity::Effect, Player->GetActorLocation() + FVector(0, 0, 3));
+    Effect->PlayAnimation(Texture, Frames, FPS, FVector2D(Size, Size));
+    Effect->Velocity = FVector::ZeroVector; Effect->Lifetime = Frames / FPS;
+    Effect->AttachToActor(Player, FAttachmentTransformRules::KeepWorldTransform);
+}
+
 ATheseusEntity* ATheseusGameMode::SpawnPart(ETheseusWeapon Kind, FVector Position)
 {
     auto* Part = SpawnEntity(ETheseusEntity::Salvage, Position);
     Part->Weapon = Kind;
-    Part->SetVisual(PartTextureFor(Kind), 32, WeaponColor(Kind));
+    auto* Texture = Kind == ETheseusWeapon::Laser ? LaserPartAnimation.Get() :
+        Kind == ETheseusWeapon::Missile ? MissilePartAnimation.Get() : BlasterPartAnimation.Get();
+    Part->PlayAnimation(Texture, Kind == ETheseusWeapon::Blaster ? 15 : 12, 10,
+        FVector2D(30, Kind == ETheseusWeapon::Blaster ? 24 : 30), true);
     return Part;
 }
 
@@ -49,12 +68,14 @@ ATheseusEntity* ATheseusGameMode::SpawnEnemy(ETheseusEnemy EnemyType, FVector Po
     return Enemy;
 }
 
-void ATheseusGameMode::HitEnemy(ATheseusEntity* Enemy, float Damage)
+void ATheseusGameMode::HitEnemy(ATheseusEntity* Enemy, float Damage, ETheseusWeapon Kind)
 {
     if (bGameOver || !IsValid(Enemy) || Enemy->IsActorBeingDestroyed()) { return; }
     Enemy->Health -= Damage;
     auto* Impact = SpawnEntity(ETheseusEntity::Effect, Enemy->GetActorLocation());
-    Impact->PlayAnimation(ImpactAnimation, 11, 22, FVector2D(38, 38));
+    if (Kind == ETheseusWeapon::Laser) { Impact->PlayAnimation(LaserImpactAnimation, 8, 16, FVector2D(40, 40)); }
+    else if (Kind == ETheseusWeapon::Missile) { Impact->PlayAnimation(ImpactAnimation, 11, 22, FVector2D(55, 55)); }
+    else { Impact->PlayAnimation(BlasterImpactAnimation, 5, 10, FVector2D(24, 28)); }
     Impact->Lifetime = .5f;
     Impact->Velocity = FVector::ZeroVector;
     if (Enemy->Health > 0) { return; }
@@ -83,16 +104,16 @@ void ATheseusGameMode::FireWeapon(ETheseusWeapon Kind, FVector Origin)
     if (Kind == ETheseusWeapon::Laser)
     {
         auto* Beam = SpawnEntity(ETheseusEntity::LaserBeam, Origin + FVector(0, 300, 0));
-        Beam->PlayAnimation(LaserAnimation, 11, 60, FVector2D(16, 600));
+        Beam->PlayAnimation(LaserAnimation, 11, 32, FVector2D(24, 600));
         Beam->SetActorRotation(FRotator(0, 180, 0));
-        Beam->Lifetime = 11.f / 60.f;
+        Beam->Lifetime = 11.f / 32.f;
         const auto Targets = Entities;
         for (auto Enemy : Targets)
         {
             if (!IsValid(Enemy) || Enemy->Kind != ETheseusEntity::Enemy || Enemy->IsActorBeingDestroyed()) { continue; }
             const FVector Relative = Enemy->GetActorLocation() - Origin;
             if (Relative.Y >= 0 && Relative.Y <= 600 && FMath::Abs(Relative.X) < Enemy->Radius + 5)
-            { HitEnemy(Enemy, 60); }
+            { HitEnemy(Enemy, 60, ETheseusWeapon::Laser); }
         }
     }
     else
@@ -102,7 +123,7 @@ void ATheseusGameMode::FireWeapon(ETheseusWeapon Kind, FVector Origin)
         if (Kind == ETheseusWeapon::Missile)
         {
             Shot->Damage = 90; Shot->Lifetime = 3.f; Shot->Velocity.Y = 260;
-            Shot->PlayAnimation(MissileAnimation, 9, 18, FVector2D(20, 20), true);
+            Shot->PlayAnimation(MissileAnimation, 9, 18, FVector2D(36, 36), true);
         }
     }
     USoundWave* Sound = Kind == ETheseusWeapon::Laser ? LaserSound.Get() : Kind == ETheseusWeapon::Missile ? MissileSound.Get() : FireSound.Get();
@@ -142,7 +163,7 @@ void ATheseusGameMode::FireEnemyWeapons(ATheseusEntity* Enemy)
             Shot->Velocity = Aim.RotateAngleAxis(Angle, FVector::UpVector);
             if (Family == ETheseusWeapon::Missile)
             {
-                Shot->PlayAnimation(MissileAnimation, 9, 18, FVector2D(20, 20), true);
+                Shot->PlayAnimation(MissileAnimation, 9, 18, FVector2D(36, 36), true);
                 Shot->SetActorRotation(FRotator(0, 180, 0));
             }
         }
@@ -174,6 +195,7 @@ void ATheseusGameMode::CollectPart(ETheseusWeapon Kind)
     const int32 PreviousCount = Loadout.Count();
     const bool Installed = Loadout.Collect(Kind);
     Player->RefreshWeapons();
+    if (Installed) { PlayerEffect(UpgradeAnimation, 12, 20, 66); }
     const TCHAR* Name = Kind == ETheseusWeapon::Laser ? TEXT("LASER") : Kind == ETheseusWeapon::Missile ? TEXT("MISSILE") : TEXT("BLASTER");
     Toast = FString::Printf(TEXT("%s %s"), Name, Installed ? (PreviousCount == 4 ? TEXT("UPGRADE INSTALLED") : TEXT("ASSEMBLED")) : Loadout.Count() == 4 ? TEXT("PART STORED / SLOTS FULL") : TEXT("PART RECOVERED"));
     ToastTime = 2.5f;

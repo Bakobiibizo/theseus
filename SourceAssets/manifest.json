@@ -187,5 +187,117 @@
     "destination": "/Game/Theseus/Art",
     "original": "Project-authored/T_Boss.png",
     "sha256": "05c0b9c10832af3ba0c17994f119f3471f8dbe7898e74085022c8925cfd29e82"
+  },
+  {
+    "file": "Art/T_BossAnimation.png",
+    "name": "T_BossAnimation",
+    "destination": "/Game/Theseus/Art",
+    "original": "Local Theseus art/Sprites/Ships/Boss Ship Animated-sheet.png",
+    "sha256": "021ccde761c9c15ebdc99d505d2577531aa2fd2a82ebdd8e1b535b25a8f80e25"
+  },
+  {
+    "file": "Art/T_BlasterPartAnimation.png",
+    "name": "T_BlasterPartAnimation",
+    "destination": "/Game/Theseus/Art",
+    "original": "Local Theseus art/Particles/Weapon Part2.png",
+    "sha256": "2ad930d7623bf9d8a4edf92ba3fbe8d573cb255aebe6a6e6093199c9855d3f2e"
+  },
+  {
+    "file": "Art/T_LaserPartAnimation.png",
+    "name": "T_LaserPartAnimation",
+    "destination": "/Game/Theseus/Art",
+    "original": "Local Theseus art/Particles/LazerPart.png",
+    "sha256": "f9af8f7b2896ed5791fda18ec6b008f4f0e787807b31c5f34c1b82c83582fbec"
+  },
+  {
+    "file": "Art/T_MissilePartAnimation.png",
+    "name": "T_MissilePartAnimation",
+    "destination": "/Game/Theseus/Art",
+    "original": "Local Theseus art/Particles/MissilePart.png",
+    "sha256": "bba328774b8f408e2f0c428b927b5320cf0b20a5cb6138ba18966c25c6e83d4c"
+  },
+  {
+    "file": "Art/T_BlasterImpactAnimation.png",
+    "name": "T_BlasterImpactAnimation",
+    "destination": "/Game/Theseus/Art",
+    "original": "Local Theseus art/Particles/Weapon Hit.png",
+    "sha256": "6a9c6e8f4fcbecbb55de86a2400147b551704060f65cada956820ef3a772758a"
+  },
+  {
+    "file": "Art/T_LaserImpactAnimation.png",
+    "name": "T_LaserImpactAnimation",
+    "destination": "/Game/Theseus/Art",
+    "original": "Local Theseus art/Particles/Lazer Hit.png",
+    "sha256": "1e0564ba13b8d731b7a90ba47279268b6da1af938f283120289707c99c4e7e0e"
+  },
+  {
+    "file": "Art/T_ShieldHitAnimation.png",
+    "name": "T_ShieldHitAnimation",
+    "destination": "/Game/Theseus/Art",
+    "original": "Local Theseus art/Particles/Shields Hit.png",
+    "sha256": "3975fad788d33c288bf03fb741a9b6309f0091836bbac650c4bab000513426ef"
+  },
+  {
+    "file": "Art/T_ShieldUpAnimation.png",
+    "name": "T_ShieldUpAnimation",
+    "destination": "/Game/Theseus/Art",
+    "original": "Local Theseus art/Particles/Shields Up.png",
+    "sha256": "b09432266e5213be6fd4fb9039e4cee4a31fc66a5b9ac67e7a1a66014fde7582"
+  },
+  {
+    "file": "Art/T_ShieldDownAnimation.png",
+    "name": "T_ShieldDownAnimation",
+    "destination": "/Game/Theseus/Art",
+    "original": "Local Theseus art/Particles/Shields Down.png",
+    "sha256": "69cd7bb9ba6af0bec180c17bc699bd5918d725d87f3dded6ac69b2c45f639ad9"
+  },
+  {
+    "file": "Art/T_UpgradeAnimation.png",
+    "name": "T_UpgradeAnimation",
+    "destination": "/Game/Theseus/Art",
+    "original": "Local Theseus art/Particles/Weapon upgrade.png",
+    "sha256": "0fb090c37d9d767462626cd14ed5d6f854840319ee24fe44451e6f384e61a3ea"
+  },
+  {
+    "file": "Art/T_BlasterMountL.png",
+    "name": "T_BlasterMountL",
+    "destination": "/Game/Theseus/Art",
+    "original": "Local Theseus art/Sprites/Ships/Machine Gun L.png",
+    "sha256": "be37745b4eb11e8681d0cbce660a9ffdfbceae6ff1cb6f59bc316f8a52bcc0a6"
+  },
+  {
+    "file": "Art/T_BlasterMountR.png",
+    "name": "T_BlasterMountR",
+    "destination": "/Game/Theseus/Art",
+    "original": "Local Theseus art/Sprites/Ships/Machine Gun R.png",
+    "sha256": "d7b1ec8b482a8ccb9ff0abc63a27e0ddae756565efa7e9d7b007e929b1e745f3"
+  },
+  {
+    "file": "Art/T_LaserMountL.png",
+    "name": "T_LaserMountL",
+    "destination": "/Game/Theseus/Art",
+    "original": "Local Theseus art/Sprites/Ships/Lazer L.png",
+    "sha256": "fd5fa6f0a320713f098b3be953fd61479be8d51daa5ca87a05cc72680acb2e68"
+  },
+  {
+    "file": "Art/T_LaserMountR.png",
+    "name": "T_LaserMountR",
+    "destination": "/Game/Theseus/Art",
+    "original": "Local Theseus art/Sprites/Ships/Lazer R.png",
+    "sha256": "077b8cb278c68238720f8d3bb38241bb52d1cd51d7c5813957e7b136bba7ced8"
+  },
+  {
+    "file": "Art/T_MissileMountL.png",
+    "name": "T_MissileMountL",
+    "destination": "/Game/Theseus/Art",
+    "original": "Local Theseus art/Sprites/Ships/Missle L.png",
+    "sha256": "d0d2fb86f4bddfead4114ab228ae2d54dba800b6f530aa3c3304413e846b20e8"
+  },
+  {
+    "file": "Art/T_MissileMountR.png",
+    "name": "T_MissileMountR",
+    "destination": "/Game/Theseus/Art",
+    "original": "Local Theseus art/Sprites/Ships/Missile R.png",
+    "sha256": "395c989d54c713ab70d8097189d4494af975eda22e2eada80036f7fec09f0a66"
   }
 ]

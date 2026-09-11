@@ -19,3 +19,6 @@ Use `pixel new --width W --height H --output sprite.json` to author a new canvas
 When a PNG changes independently, regenerate its editable document with `pixel import` and verify it. The `pixel pixelize` command is explicitly lossy and is unnecessary for existing pixel sprites. Fully transparent hidden RGB normalizes to zero in canonical documents; original PNG bytes and metadata remain in SourceAssets/Art.
 
 Boss integration uses nearest-neighbor filtering, no mipmaps, original RGBA colours, a 170-unit display size and the existing 65-unit collision radius. Runtime orientation comes from the enemy actor, without rewriting or rotating the source PNG.
+
+
+The current boss is animated from the separate Aseprite export `SourceAssets/Art/T_BossAnimation.png` (1020×1020, 6×6 cells of 170×170). Its export JSON retains Idle, Charge, Fire and Recover tags. The Vectorizer document above describes the original static boss, not all animation frames. Runtime grid UVs select these authored cells without raster conversion. For new animations, keep editable layers in the art source and export a transparent fixed-cell sheet; horizontal strips are simplest, and grids are supported with explicit column/frame counts.

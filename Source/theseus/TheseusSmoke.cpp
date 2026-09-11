@@ -1,6 +1,9 @@
 #include "TheseusGameMode.h"
 #include "TheseusPawn.h"
 #include "Engine/World.h"
+#include "Components/StaticMeshComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Engine/Texture2D.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -35,6 +38,25 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
         Animated->UpdateAnimation(.55f);
         CheckSmoke(Animated->AnimationFrame == 1, TEXT("Exhaust animation loops its frames"));
         Animated->Destroy();
+        CheckSmoke(BossAnimation && BlasterPartAnimation && LaserPartAnimation && MissilePartAnimation &&
+            BlasterImpactAnimation && LaserImpactAnimation && ShieldHitAnimation && ShieldUpAnimation && ShieldDownAnimation && UpgradeAnimation,
+            TEXT("Boss, salvage, weapon impact, shield and upgrade sheets load"));
+        auto* Grid = SpawnEntity(ETheseusEntity::Effect, FVector(0, 0, 5));
+        Grid->PlayAnimation(BossAnimation, 36, 0, FVector2D(170, 170), false, 6);
+        Grid->SetAnimationFrame(13);
+        CheckSmoke(Grid->AnimationFrame == 13 &&
+            FMath::IsNearlyEqual(Grid->AnimationMaterial->K2_GetScalarParameterValue(TEXT("UOffset")), 1.f / 6.f) &&
+            FMath::IsNearlyEqual(Grid->AnimationMaterial->K2_GetScalarParameterValue(TEXT("VOffset")), 2.f / 6.f),
+            TEXT("Boss grid atlas selects the correct column and row"));
+        Grid->Destroy();
+        for (auto Family : {ETheseusWeapon::Blaster, ETheseusWeapon::Laser, ETheseusWeapon::Missile})
+        {
+            auto* Part = SpawnPart(Family, FVector(400, 0, 5));
+            Part->UpdateAnimation(.3f);
+            CheckSmoke(Part->AnimationMaterial && Part->AnimationFrame == 3 && Part->Weapon == Family,
+                TEXT("Salvage animation preserves its weapon family"));
+            Part->Destroy();
+        }
         const FVector Start = Player->GetActorLocation();
         Player->MoveInArena(FVector2D(1, 1), .1f);
         CheckSmoke(FMath::IsNearlyEqual(FVector::Dist2D(Start, Player->GetActorLocation()), Player->MoveSpeed * .1f, .01f), TEXT("Diagonal movement is normalized"));
@@ -161,8 +183,10 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
         TogglePause();
         AdvanceRun(SectorDuration * 3);
         CheckSmoke(Sector == 4 && IsValid(Boss) && bBossSpawned && Boss->Health == BossMaxHealth, TEXT("Four sectors lead to final boss"));
+        CheckSmoke(Boss->AnimationMaterial && Boss->AnimationFrame < 12, TEXT("Boss enters with authored idle animation"));
         Boss->FireCountdown = 0;
         UpdateBoss(Boss, .01f);
+        CheckSmoke(Boss->AnimationFrame == 12, TEXT("Boss begins authored charge sequence with warning"));
         int32 Warnings = 0;
         for (auto Entity : Entities) { if (Entity->Kind == ETheseusEntity::Telegraph) { ++Warnings; } }
         CheckSmoke(Warnings == 1, TEXT("Boss attack gives a warning lane"));
@@ -242,6 +266,7 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
             return Entity->Kind == ETheseusEntity::Telegraph && Entity->BeamAnimation == BossLaserAnimation &&
                 Entity->AnimationFrame == 8 && Entity->GetActorLocation().Y + Entity->BeamLength * .5f <= Boss->GetActorLocation().Y - 74.f;
         }), TEXT("Boss red beam stays fully visible during damage and starts below its gun"));
+        CheckSmoke(Boss->AnimationFrame >= 24 && Boss->AnimationFrame <= 26, TEXT("Boss firing frames synchronize with active laser"));
         FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("Automation/Boss.png"), false, false);
         SmokeTime = 0; SmokeStage = 13;
     }
@@ -261,6 +286,10 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
         RestartRun();
         Player->UpdateExhaust();
         auto* Impact = SpawnEntity(ETheseusEntity::Effect, FVector(-260, 0, 5));
+        // A bright backing exposes opaque frame rectangles hidden by black space.
+        auto* AlphaBackdrop = SpawnEntity(ETheseusEntity::Effect, FVector(120, 0, 0));
+        AlphaBackdrop->SetBeam(110, 110, FLinearColor(.06f, .28f, .38f));
+        AlphaBackdrop->Lifetime = 5; AlphaBackdrop->Velocity = FVector::ZeroVector;
         Impact->PlayAnimation(ImpactAnimation, 11, 11, FVector2D(64, 64), true);
         Impact->Lifetime = 5; Impact->Velocity = FVector::ZeroVector;
         auto* Burst = SpawnEntity(ETheseusEntity::Effect, FVector(120, 0, 5));
@@ -290,8 +319,36 @@ void ATheseusGameMode::TickSmoke(float DeltaSeconds)
     }
     else if (SmokeStage == 20 && SmokeTime > 1.f)
     {
-        FinishSmoke();
+        RestartRun();
+        for (auto Family : {ETheseusWeapon::Missile, ETheseusWeapon::Missile, ETheseusWeapon::Laser, ETheseusWeapon::Laser})
+        { CollectPart(Family); CollectPart(Family); }
+        bool MatchingMounts = true;
+        for (int32 Index = 0; Index < 4; ++Index)
+        {
+            auto* Material = Cast<UMaterialInstanceDynamic>(Player->Weapons[Index]->GetMaterial(0));
+            MatchingMounts &= Material && Material->K2_GetTextureParameterValue(TEXT("Sprite")) == MountTextureFor(Loadout.Types[Index], WeaponOffset(Index) > 0);
+        }
+        CheckSmoke(MatchingMounts && Loadout.Types[0] == ETheseusWeapon::Missile && Loadout.Types[2] == ETheseusWeapon::Laser,
+            TEXT("Player equips matching left and right rocket and laser mounts"));
+        Player->UpdateExhaust();
+        Fire();
+        int32 Rockets = 0, Lasers = 0;
+        for (auto Entity : Entities)
+        {
+            if (Entity->Kind == ETheseusEntity::PlayerShot && Entity->Weapon == ETheseusWeapon::Missile && Entity->AnimationMaterial &&
+                Entity->AnimationMaterial->K2_GetTextureParameterValue(TEXT("Sprite")) == MissileAnimation) { ++Rockets; }
+            if (Entity->Kind == ETheseusEntity::LaserBeam && Entity->AnimationMaterial &&
+                Entity->AnimationMaterial->K2_GetTextureParameterValue(TEXT("Sprite")) == LaserAnimation) { ++Lasers; }
+        }
+        CheckSmoke(Rockets == 2 && Lasers == 2, TEXT("Normal player fire launches both equipped animated weapon families"));
+        SmokeTime = 0; SmokeStage = 21;
     }
+    else if (SmokeStage == 21 && SmokeTime > .24f)
+    {
+        FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("Automation/PlayerWeapons.png"), false, false);
+        SmokeStage = 22;
+    }
+    else if (SmokeStage == 22 && SmokeTime > .6f) { FinishSmoke(); }
     if (SmokeStage < 5 && SmokeTime > 20) { CheckSmoke(false, TEXT("Gameplay smoke timed out")); FinishSmoke(); }
 }
 
