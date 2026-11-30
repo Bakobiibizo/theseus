@@ -16,6 +16,39 @@ Open `theseus.uproject`, press Play, click the viewport, then press Enter to lau
 
 See [the arcade playtest guide](Docs/ARCADE_PLAYTEST.md), [the editor guide](Docs/FIRST_PLAYABLE.md), and [validation evidence](Docs/VALIDATION.md).
 
+## Build from a fresh clone
+
+You need Unreal Engine 5.8 (Epic Games Launcher install) and the native toolchain for your platform:
+
+- **Windows:** Visual Studio 2022 or later with the *Game development with C++* workload. Opening the folder in Visual Studio offers to install the exact components listed in `.vsconfig`.
+- **macOS:** the Xcode version Epic lists for UE 5.8, opened once so its licence and command-line tools are set up. The project targets Metal SM6, so use a recent Apple Silicon Mac.
+- **Linux:** an Unreal Engine 5.8 source or prebuilt Linux install with its bundled clang toolchain.
+
+```
+git clone https://github.com/Bakobiibizo/theseus.git
+cd theseus
+```
+
+Windows (PowerShell):
+
+```powershell
+.\Tools\Theseus.ps1 -Action Build      # compile the editor module
+.\Tools\Theseus.ps1 -Action Play       # run the game in a window
+.\Tools\Theseus.ps1 -Action Package    # standalone game in Builds\Windows
+```
+
+macOS or Linux:
+
+```bash
+Tools/Theseus.sh Build      # compile the editor module
+Tools/Theseus.sh Play       # run the game in a window
+Tools/Theseus.sh Package    # standalone game in Builds/Mac or Builds/Linux
+```
+
+If the engine is not in the default location, pass it: `-EngineRoot 'D:\UE_5.8'` on Windows, or `Tools/Theseus.sh Build "/path/to/UE_5.8"` (or set `UE_ROOT`) elsewhere. Defaults are `C:\Program Files\Epic Games\UE_5.8`, `/Users/Shared/Epic Games/UE_5.8` and `~/UnrealEngine`.
+
+You can also double-click `theseus.uproject` and accept the prompt to rebuild the missing modules. All imported assets are in the repository, so no import step is needed. A packaged Mac app is unsigned: on another Mac, right-click it and choose Open, or run `xattr -cr theseus.app` first.
+
 ## Repeatable workflows
 
 From the project folder in PowerShell:

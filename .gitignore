@@ -10,3 +10,4 @@ Saved/
 .pi/
 Builds/
 Build/**/FileOpenOrder/
+*.slnx
